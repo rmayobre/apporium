@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 flutter pub get --enforce-lockfile
-dart format --output=none --set-exit-if-changed packages server client
+dart format --output=none --set-exit-if-changed packages server client tool
 flutter analyze --fatal-infos
 (cd packages/shared && dart test)
 (cd server && dart test)

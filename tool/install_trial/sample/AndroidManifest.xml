@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.rmayobre.apporium.sample">
+    <application
+        android:hasCode="false"
+        android:label="Sample app" />
+</manifest>
