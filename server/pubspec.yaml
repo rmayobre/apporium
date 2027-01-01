@@ -1,0 +1,14 @@
+name: apporium_server
+description: The Apporium server.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  apporium_shared: ^0.1.0
+
+dev_dependencies:
+  test: ^1.25.6

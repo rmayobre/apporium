@@ -1,0 +1,13 @@
+name: apporium_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.4
+
+workspace:
+  - packages/shared
+  - server
+  - client
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
