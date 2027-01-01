@@ -36,10 +36,10 @@ Limits on older phones, looked up on 2026-12-31 and to be checked again before b
 The first install of an app always needs the user's approval in an Android dialog. Later updates can install without a dialog when all of these are true, according to the [Android 12 source](https://android.googlesource.com/platform/frameworks/base/+/c17bbf82ce4b%5E%21/):
 
 - Apporium installed the app, or is updating itself.
-- The app targets Android 10 (API level 29) or higher.
+- The app targets a high enough Android version. The minimum rises with the phone's Android version: API level 29 on Android 12, and 34 on Android 17.
 - Apporium declares the permission for updating without user action and asks for a silent update.
 
-To check before building: newer Android versions may require a higher target version, and this has not been tested on a device.
+Tested on 2027-01-01 on Android 8, 12 and 17 emulators, not on a physical phone. The results are in [the install trial](../tool/install_trial/README.md). Android's [documentation](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)) gives the minimum for the versions in between: 30 on Android 13, 31 on Android 14 and 33 on Android 15.
 
 Consequence: other updates, for example to an app first installed from somewhere else, need a tap from the user.
 
