@@ -38,6 +38,8 @@ Everyone else with an account is a **member**, who can suggest apps, report unsa
 
 **Confirmed by the user** (2026-12-31): the admin chooses whether sign-ups are open or invite-only. A new server starts as invite-only.
 
+**Default** (chosen by Claude to fill a gap, 2027-01-01; change it if the user asks): on an invite-only server, the admin creates a one-time invite code that lasts 7 days. The person signs up with it and picks their own password.
+
 **Confirmed by the user** (2026-12-31): an account saves the person's preferences and the list of apps they installed, so a new device can offer to reinstall them. The person can turn the app list off.
 
 Consequence: the admin could see what a signed-in person installed.
