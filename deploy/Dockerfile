@@ -34,11 +34,14 @@ RUN sed -i '/^  - client$/d' pubspec.yaml && dart pub get
 RUN cd server && dart build cli --target bin/server.dart --output /out
 
 FROM debian:bookworm-slim
-RUN useradd --system --uid 10001 --no-create-home apporium \
+# ca-certificates: without it, every HTTPS request to a git provider fails. To
+# trust a private authority, extend this image: add its .crt file to
+# /usr/local/share/ca-certificates/ and run update-ca-certificates as root.
+RUN apt-get update -qq \
+    && apt-get install -qq -y --no-install-recommends ca-certificates >/dev/null \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --no-create-home apporium \
     && install -d -o apporium -g apporium /data
-# The certificate authorities. Without them, every HTTPS request to a git
-# provider fails.
-COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /out/bundle /app
 COPY --from=web /src/client/build/web /app/web
 ENV APPORIUM_DATA_DIR=/data APPORIUM_WEB_DIR=/app/web
