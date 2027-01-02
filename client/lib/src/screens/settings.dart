@@ -64,6 +64,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
               child: const Text('Add server'),
             ),
+            if (Scope.of(context).scan case final scan?)
+              TextButton.icon(
+                onPressed: () async {
+                  final code = await scan(context);
+                  if (code == null || !context.mounted) return;
+                  await attempt(context, () => servers.add(code));
+                },
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scan a QR code'),
+              ),
           ],
         ),
       ),
