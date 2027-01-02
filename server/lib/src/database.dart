@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 part 'database.g.dart';
@@ -55,10 +57,154 @@ class Settings extends Table {
   Set<Column<Object>> get primaryKey => {name};
 }
 
-/// Raise this, and add a step to [Database.migration], when tables change.
-const schemaVersionNow = 1;
+/// A git provider the server knows, built in or added by the admin.
+class Providers extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  TextColumn get url => text().unique()();
 
-@DriftDatabase(tables: [Accounts, SignInMethods, Sessions, Invites, Settings])
+  /// The admin's token, encrypted.
+  TextColumn get token => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A repository someone asked to have listed.
+class Suggestions extends Table {
+  TextColumn get id => text()();
+  TextColumn get url => text()();
+  TextColumn get accountId => text().nullable().references(
+    Accounts,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get status => text()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A repository with at least one listing, and how its last check went.
+class Repositories extends Table {
+  TextColumn get id => text()();
+  TextColumn get providerId => text().references(Providers, #id)();
+  TextColumn get path => text()();
+  BoolColumn get private => boolean()();
+  TextColumn get etag => text().nullable()();
+  IntColumn get lastCheckedAt => integer().nullable()();
+  TextColumn get lastError => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {providerId, path},
+  ];
+}
+
+/// An app in the catalog: one app ID of a repository, or a web app.
+class Listings extends Table {
+  TextColumn get id => text()();
+  TextColumn get repositoryId =>
+      text().references(Repositories, #id, onDelete: KeyAction.cascade)();
+
+  /// Null for a web app.
+  TextColumn get appId => text().nullable()();
+
+  /// The SHA-256 digests of the approved signing certificates.
+  TextColumn get certificates => text().map(const StringList())();
+  TextColumn get filePattern => text().nullable()();
+  TextColumn get liveUrl => text().nullable()();
+  TextColumn get name => text()();
+  TextColumn get summary => text()();
+  TextColumn get description => text()();
+  TextColumn get category => text()();
+  TextColumn get iconUrl => text().nullable()();
+  TextColumn get screenshots => text().map(const StringList())();
+
+  /// Details a person changed, which stay as they are (spec 004).
+  TextColumn get edited => text().map(const StringList())();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Releases extends Table {
+  TextColumn get listingId =>
+      text().references(Listings, #id, onDelete: KeyAction.cascade)();
+  TextColumn get tag => text()();
+  TextColumn get name => text()();
+  TextColumn get notes => text()();
+  BoolColumn get prerelease => boolean()();
+  IntColumn get publishedAt => integer()();
+
+  /// Why it waits for a curator. Empty once it is published.
+  TextColumn get heldFor => text().map(const StringList())();
+
+  @override
+  Set<Column<Object>> get primaryKey => {listingId, tag};
+}
+
+/// What the server learned about one Android file. It keeps no copy.
+class ReleaseFiles extends Table {
+  TextColumn get listingId => text()();
+  TextColumn get tag => text()();
+  TextColumn get name => text()();
+  TextColumn get url => text()();
+  TextColumn get stamp => text()();
+  TextColumn get sha256 => text()();
+  IntColumn get size => integer()();
+  IntColumn get versionCode => integer()();
+  TextColumn get versionName => text()();
+  IntColumn get minSdk => integer()();
+  IntColumn get targetSdk => integer()();
+  TextColumn get abis => text().map(const StringList())();
+  TextColumn get permissions => text().map(const StringList())();
+  TextColumn get certificates => text().map(const StringList())();
+
+  @override
+  Set<Column<Object>> get primaryKey => {listingId, tag, name};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (listing_id, tag) REFERENCES releases (listing_id, tag) '
+        'ON DELETE CASCADE',
+  ];
+}
+
+class StringList extends TypeConverter<List<String>, String> {
+  const StringList();
+
+  @override
+  List<String> fromSql(String fromDb) =>
+      (jsonDecode(fromDb) as List<Object?>).cast<String>();
+
+  @override
+  String toSql(List<String> value) => jsonEncode(value);
+}
+
+/// Raise this, and add a step to [Database.migration], when tables change.
+const schemaVersionNow = 2;
+
+@DriftDatabase(
+  tables: [
+    Accounts,
+    SignInMethods,
+    Sessions,
+    Invites,
+    Settings,
+    Providers,
+    Suggestions,
+    Repositories,
+    Listings,
+    Releases,
+    ReleaseFiles,
+  ],
+)
 class Database extends _$Database {
   Database(super.executor);
 
@@ -67,6 +213,20 @@ class Database extends _$Database {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) => transaction(() async {
+      if (from < 2) {
+        for (final table in <TableInfo<Table, Object?>>[
+          providers,
+          suggestions,
+          repositories,
+          listings,
+          releases,
+          releaseFiles,
+        ]) {
+          await migrator.createTable(table);
+        }
+      }
+    }),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

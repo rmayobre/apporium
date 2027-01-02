@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/native.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
@@ -10,20 +11,32 @@ import 'package:shelf/shelf_io.dart' as io;
 import 'accounts.dart';
 import 'api.dart';
 import 'backups.dart';
+import 'catalog/catalog.dart';
 import 'config.dart';
 import 'database.dart';
 import 'http.dart';
 import 'passwords.dart';
+import 'providers/provider.dart';
+import 'secrets.dart';
 import 'setup.dart';
 
 /// A running Apporium server.
 class ApporiumServer {
-  ApporiumServer._(this._db, this._http, this.backups, this._timer);
+  ApporiumServer._(
+    this._db,
+    this._http,
+    this._client,
+    this.backups,
+    this.catalog,
+    this._timers,
+  );
 
   final Database _db;
   final HttpServer _http;
+  final http.Client _client;
   final Backups backups;
-  final Timer _timer;
+  final Catalog catalog;
+  final List<Timer> _timers;
 
   int get port => _http.port;
 
@@ -33,6 +46,7 @@ class ApporiumServer {
     Random? random,
     PasswordHashing hashing = const PasswordHashing(),
     void Function(String)? log,
+    Transport? transport,
   }) async {
     final now = clock ?? () => DateTime.now().toUtc();
     final chance = random ?? Random.secure();
@@ -67,6 +81,18 @@ class ApporiumServer {
 
     await backUp();
 
+    final client = http.Client();
+    final key = config.secretKey;
+    final catalog = Catalog(
+      db,
+      transport: transport ?? Transport(client),
+      clock: now,
+      random: chance,
+      log: write,
+      secrets: key == null ? null : SecretBox(key, chance),
+    );
+    await catalog.addBuiltInProviders();
+
     final setup = Setup(accounts, now, chance);
     final api = apiHandler(accounts, trustProxy: config.trustProxy);
     final handler = const Pipeline()
@@ -76,23 +102,39 @@ class ApporiumServer {
               ? setup.handle(request)
               : api(request),
         );
-    final http = await io.serve(handler, InternetAddress.anyIPv4, config.port);
+    final listening = await io.serve(
+      handler,
+      InternetAddress.anyIPv4,
+      config.port,
+    );
 
     if (needsSetup) {
       final base = '${config.url}'.replaceFirst(RegExp(r'/$'), '');
       write('Open $base/setup to create the admin account.');
       write('Setup code: ${setup.code}');
     }
-    final timer = Timer.periodic(
-      const Duration(hours: 1),
-      (_) => unawaited(backUp()),
-    );
-    return ApporiumServer._(db, http, backups, timer);
+    Future<void> check() async {
+      try {
+        await catalog.checkDue();
+      } catch (error, stack) {
+        write('Checking for releases failed: $error\n$stack');
+      }
+    }
+
+    // Looks every minute for repositories whose interval has passed.
+    final timers = [
+      Timer.periodic(const Duration(hours: 1), (_) => unawaited(backUp())),
+      Timer.periodic(const Duration(minutes: 1), (_) => unawaited(check())),
+    ];
+    return ApporiumServer._(db, listening, client, backups, catalog, timers);
   }
 
   Future<void> close() async {
-    _timer.cancel();
+    for (final timer in _timers) {
+      timer.cancel();
+    }
     await _http.close(force: true);
+    _client.close();
     await _db.close();
   }
 }
