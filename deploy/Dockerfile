@@ -36,6 +36,9 @@ RUN cd server && dart build cli --target bin/server.dart --output /out
 FROM debian:bookworm-slim
 RUN useradd --system --uid 10001 --no-create-home apporium \
     && install -d -o apporium -g apporium /data
+# The certificate authorities. Without them, every HTTPS request to a git
+# provider fails.
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /out/bundle /app
 COPY --from=web /src/client/build/web /app/web
 ENV APPORIUM_DATA_DIR=/data APPORIUM_WEB_DIR=/app/web
