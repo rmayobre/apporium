@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../common.dart';
 import '../scope.dart';
 import '../servers.dart';
+import 'app_page.dart';
 
 /// The account on one server.
 class ServerScreen extends StatelessWidget {
@@ -26,9 +27,39 @@ class ServerScreen extends StatelessWidget {
           ),
           body: connection == null
               ? const Center(child: Text('This server was removed.'))
-              : connection.signedIn
-              ? _Account(connection, key: ValueKey(connection.api.token))
-              : _SignIn(connection),
+              : Column(
+                  children: [
+                    if (Scope.of(context).library == null)
+                      TextButton.icon(
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Add this server on a phone'),
+                            content: SizedBox(
+                              width: 240,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  QrView(data: connection.url),
+                                  SelectableText(connection.url),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.qr_code),
+                        label: const Text('Add this server on a phone'),
+                      ),
+                    Expanded(
+                      child: connection.signedIn
+                          ? _Account(
+                              connection,
+                              key: ValueKey(connection.api.token),
+                            )
+                          : _SignIn(connection),
+                    ),
+                  ],
+                ),
         );
       },
     );

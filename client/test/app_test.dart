@@ -81,6 +81,10 @@ void main() {
       final opened = await startApp(tester, fake, device: Device.android);
       await tap(tester, find.text('Clock'));
       expect(find.byKey(const Key('qr')), findsNothing);
+      await tap(tester, find.text('Open in Apporium'));
+      expect(opened.single.scheme, 'apporium');
+      expect(opened.single.queryParameters, {'server': home, 'id': 'clock'});
+      opened.clear();
       await tap(tester, find.text('Get Apporium'));
       expect(opened.single.host, 'github.com');
     });

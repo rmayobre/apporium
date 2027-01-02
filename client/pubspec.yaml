@@ -9,8 +9,10 @@ environment:
 
 dependencies:
   apporium_shared: ^0.1.0
+  crypto: ^3.0.8
   flutter:
     sdk: flutter
+  flutter_zxing: ^5.0.0
   go_router: ^18.2.1
   http: ^1.7.0
   material_ui: ^1.1.0
@@ -20,6 +22,8 @@ dependencies:
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
 
 flutter:

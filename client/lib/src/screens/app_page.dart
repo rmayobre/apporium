@@ -8,6 +8,7 @@ import '../common.dart';
 import '../device.dart';
 import '../scope.dart';
 import '../servers.dart';
+import 'android_actions.dart';
 
 /// Where people get the Android app (spec 012).
 final apporiumDownload = Uri.parse(
@@ -101,7 +102,11 @@ class _AppBody extends StatelessWidget {
     final unsafe = app.unsafe;
 
     return ListenableBuilder(
-      listenable: scope.catalog,
+      listenable: Listenable.merge([
+        scope.catalog,
+        scope.servers,
+        ?scope.library,
+      ]),
       builder: (context, _) {
         final offers = _offers(scope);
         return PageBody(
@@ -221,15 +226,38 @@ class _AppBody extends StatelessWidget {
     return [
       if (webUrl != null)
         button('Open web app', () => scope.openLink(Uri.parse(webUrl))),
-      if (android && scope.device == Device.android) ...[
+      if (android && scope.library != null)
+        AndroidActions(
+          server: server,
+          app: app,
+          onUnsafe: () => _warn(context),
+        ),
+      if (android &&
+          scope.library == null &&
+          scope.device == Device.android) ...[
         if (app.unsafe != null)
           button('Install', () {})
         else ...[
           const Text('Android apps are installed with the Apporium app.'),
-          button('Get Apporium', () => scope.openLink(apporiumDownload)),
+          button(
+            'Open in Apporium',
+            () => scope.openLink(
+              Uri(
+                scheme: 'apporium',
+                host: 'app',
+                queryParameters: {'server': server.url, 'id': app.id},
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => scope.openLink(apporiumDownload),
+            child: const Text('Get Apporium'),
+          ),
         ],
       ],
-      if (android && scope.device != Device.android) ...[
+      if (android &&
+          scope.library == null &&
+          scope.device != Device.android) ...[
         const Text('An Android app. Scan this with an Android phone:'),
         Center(
           child: QrView(

@@ -54,12 +54,13 @@ class ApiClient {
   Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.parse('$server$apiPrefix$path').replace(queryParameters: query);
 
-  Map<String, String> get _headers => {
+  /// Who is asking, if signed in.
+  Map<String, String> get headers => {
     if (token case final token?) 'authorization': 'Bearer $token',
   };
 
   Future<Object?> _send(String method, String path, [Object? body]) async {
-    final request = http.Request(method, _uri(path))..headers.addAll(_headers);
+    final request = http.Request(method, _uri(path))..headers.addAll(headers);
     if (body != null) {
       request.headers['content-type'] = 'application/json';
       request.body = jsonEncode(body);
@@ -173,6 +174,19 @@ class ApiClient {
   Future<CatalogApp> app(String id) =>
       _one(CatalogApp.fromJson, 'GET', '/apps/${_e(id)}');
 
+  /// Where a file of a private app is downloaded from, with [headers].
+  Uri downloadUrl(String id, String tag, String file) =>
+      _uri('/apps/${_e(id)}/download', {'tag': tag, 'file': file});
+
+  Future<List<String>> installedApps() => _one(
+    (json) => (json['apps']! as List<Object?>).cast<String>(),
+    'GET',
+    '/account/apps',
+  );
+
+  Future<void> saveInstalledApps(List<String> apps) =>
+      _send('PUT', '/account/apps', {'apps': apps});
+
   Future<void> report(String id, String reason) =>
       _send('POST', '/apps/${_e(id)}/reports', {'reason': reason});
 
@@ -185,7 +199,7 @@ class ApiClient {
   /// The IDs of apps as they change. It ends when the connection does.
   Stream<String> changes() async* {
     final request = http.Request('GET', _uri('/events'))
-      ..headers.addAll(_headers);
+      ..headers.addAll(headers);
     final response = await client.send(request);
     if (response.statusCode != 200) throw _unreachable;
     final lines = response.stream

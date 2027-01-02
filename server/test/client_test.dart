@@ -68,6 +68,8 @@ void main() {
     final report = (await admin.reports()).single;
     expect(report.listingId, app.id);
     await admin.closeReport(report.id);
+    await member.saveInstalledApps(['org.example.sample']);
+    expect(await member.installedApps(), ['org.example.sample']);
     await member.savePreferences({'a': 1}, saveApps: false);
     expect((await member.preferences()).saveApps, isFalse);
     expect(await member.sessions(), hasLength(1));
