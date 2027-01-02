@@ -55,6 +55,11 @@ Future<void> main(List<String> args) async {
   await shell('svc power stayon true');
   await shell('input keyevent KEYCODE_WAKEUP');
   await shell('wm dismiss-keyguard');
+  // A slow emulator shows "isn't responding" dialogs over the app under test.
+  await shell('settings put global hide_error_dialogs 1');
+  for (final scale in ['window', 'transition']) {
+    await shell('settings put global ${scale}_animation_scale 0');
+  }
 
   var running = true;
   var updating = false;
@@ -116,12 +121,14 @@ Future<bool> tapConfirm() async {
   await shell('rm -f /sdcard/window.xml', allowFailure: true);
   for (final node in RegExp('<node [^>]*>').allMatches(xml)) {
     final text = RegExp(' text="([^"]*)"').firstMatch(node[0]!)?[1];
-    if (!['install', 'update'].contains(text?.toLowerCase())) continue;
+    // A slow emulator's "isn't responding" dialog hides the install dialog.
+    final label = text?.toLowerCase();
+    if (!['install', 'update', 'wait'].contains(label)) continue;
     final bounds = RegExp(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
         .firstMatch(node[0]!)!;
     final n = [for (var i = 1; i <= 4; i++) int.parse(bounds[i]!)];
     await shell('input tap ${(n[0] + n[2]) ~/ 2} ${(n[1] + n[3]) ~/ 2}');
-    return true;
+    if (label != 'wait') return true;
   }
   return false;
 }
