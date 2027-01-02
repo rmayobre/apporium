@@ -51,9 +51,8 @@ class ApiClient {
     return '${url.origin}$path';
   }
 
-  Uri _uri(String path, [Map<String, String>? query]) => Uri.parse(
-    '$server$apiPrefix$path',
-  ).replace(queryParameters: query);
+  Uri _uri(String path, [Map<String, String>? query]) =>
+      Uri.parse('$server$apiPrefix$path').replace(queryParameters: query);
 
   Map<String, String> get _headers => {
     if (token case final token?) 'authorization': 'Bearer $token',
@@ -255,10 +254,11 @@ class ApiClient {
   Future<void> setRole(String id, String role) =>
       _send('PUT', '/admin/accounts/${_e(id)}/role', {'role': role});
 
-  Future<void> resetPassword(String id, String password) =>
-      _send('PUT', '/admin/accounts/${_e(id)}/password', {
-        'password': password,
-      });
+  Future<void> resetPassword(String id, String password) => _send(
+    'PUT',
+    '/admin/accounts/${_e(id)}/password',
+    {'password': password},
+  );
 
   Future<ServerSettings> settings() =>
       _one(ServerSettings.fromJson, 'GET', '/admin/settings');

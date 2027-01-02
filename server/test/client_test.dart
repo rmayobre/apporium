@@ -14,10 +14,7 @@ void main() {
   late ApiClient member;
   late Gitea repo;
 
-  ApiClient client() => ApiClient(
-    '${harness.uri('')}',
-    client: httpClient,
-  );
+  ApiClient client() => ApiClient('${harness.uri('')}', client: httpClient);
 
   setUp(() async {
     harness = await Harness.start(
@@ -50,10 +47,11 @@ void main() {
   });
 
   test('makes a typed address usable', () {
-    expect(ApiClient.normalize(' apps.example.org/ '),
-        'https://apps.example.org');
-    expect(ApiClient.normalize('http://10.0.0.5:8080'),
-        'http://10.0.0.5:8080');
+    expect(
+      ApiClient.normalize(' apps.example.org/ '),
+      'https://apps.example.org',
+    );
+    expect(ApiClient.normalize('http://10.0.0.5:8080'), 'http://10.0.0.5:8080');
     expect(ApiClient.normalize('ftp://example.org'), isNull);
     expect(ApiClient.normalize(''), isNull);
   });
@@ -63,9 +61,7 @@ void main() {
     expect((await member.account()).role, 'member');
     await member.suggest(repo.address);
     expect((await member.mySuggestions()).single.status, 'pending');
-    await admin.approveSuggestion(
-      (await admin.waitingSuggestions()).single.id,
-    );
+    await admin.approveSuggestion((await admin.waitingSuggestions()).single.id);
     final app = (await client().apps()).single;
     expect((await member.app(app.id)).releases.single.tag, 'v1');
     await member.report(app.id, 'Bad.');

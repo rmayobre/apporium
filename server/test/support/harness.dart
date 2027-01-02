@@ -37,12 +37,13 @@ class Harness {
     String? secretKey,
     String? webDir,
   }) async {
-    final harness = Harness._(
-      Directory.systemTemp.createTempSync('apporium-test-'),
-      TestClock(),
-    )
-      ..secretKey = secretKey
-      ..webDir = webDir;
+    final harness =
+        Harness._(
+            Directory.systemTemp.createTempSync('apporium-test-'),
+            TestClock(),
+          )
+          ..secretKey = secretKey
+          ..webDir = webDir;
     await harness.boot(trustProxy: trustProxy);
     addTearDown(() async {
       await harness.server.close();

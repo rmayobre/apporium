@@ -3,6 +3,8 @@
 !pubspec.lock
 !packages/shared/**
 !server/**
+!client/**
 **/.dart_tool
 **/build
 **/data
+client/android
