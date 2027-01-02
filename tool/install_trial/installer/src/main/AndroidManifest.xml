@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <application android:label="Install trial">
+        <!-- Installs while on screen, as when someone taps Install. -->
+        <activity
+            android:name=".InstallActivity"
+            android:exported="true" />
+        <!-- Installs from the background, as an automatic update would. -->
+        <receiver
+            android:name=".InstallReceiver"
+            android:exported="true" />
+        <receiver
+            android:name=".StatusReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

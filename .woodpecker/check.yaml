@@ -1,0 +1,18 @@
+# Runs on every change (spec 011).
+when:
+  - event: pull_request
+  - event: push
+    branch: ${CI_REPO_DEFAULT_BRANCH}
+
+steps:
+  - name: check
+    image: debian:bookworm-slim
+    environment:
+      FLUTTER_VERSION: 3.50.4
+    commands:
+      - apt-get update -qq
+      - apt-get install -qq -y --no-install-recommends ca-certificates curl git unzip xz-utils >/dev/null
+      - curl -sSfL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$${FLUTTER_VERSION}-stable.tar.xz" | tar -xJ -C /opt
+      - git config --global --add safe.directory /opt/flutter
+      - export PATH="/opt/flutter/bin:$${PATH}"
+      - ./tool/check.sh
