@@ -1,0 +1,8 @@
+**
+!pubspec.yaml
+!pubspec.lock
+!packages/shared/**
+!server/**
+**/.dart_tool
+**/build
+**/data
