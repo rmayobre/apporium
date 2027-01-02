@@ -6,6 +6,8 @@ import 'package:apporium_server/apporium_server.dart';
 import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 
+import 'fake_provider.dart';
+
 /// A clock that only moves when a test moves it (spec 011).
 class TestClock {
   DateTime now = DateTime.utc(2027, 1, 1, 12);
@@ -24,11 +26,18 @@ class Harness {
   final log = <String>[];
   late ApporiumServer server;
 
-  static Future<Harness> start({bool trustProxy = false}) async {
+  /// Stands in for the providers. Tests never call real ones (spec 011).
+  FakeProvider provider = FakeProvider();
+  String? secretKey;
+
+  static Future<Harness> start({
+    bool trustProxy = false,
+    String? secretKey,
+  }) async {
     final harness = Harness._(
       Directory.systemTemp.createTempSync('apporium-test-'),
       TestClock(),
-    );
+    )..secretKey = secretKey;
     await harness.boot(trustProxy: trustProxy);
     addTearDown(() async {
       await harness.server.close();
@@ -44,11 +53,13 @@ class Harness {
         dataDir: dataDir.path,
         port: 0,
         trustProxy: trustProxy,
+        secretKey: secretKey,
       ),
       clock: clock.call,
       random: Random(1),
       hashing: const PasswordHashing.forTests(),
       log: log.add,
+      transport: provider.transport,
     );
   }
 

@@ -1,3 +1,5 @@
+import 'secrets.dart';
+
 /// The settings the server needs to start. Everything else is changed in the
 /// admin area (spec 010).
 final class Config {
@@ -6,6 +8,7 @@ final class Config {
     this.dataDir = 'data',
     this.port = 8080,
     this.trustProxy = false,
+    this.secretKey,
   });
 
   factory Config.fromEnvironment(Map<String, String> environment) {
@@ -20,11 +23,20 @@ final class Config {
     if (port == null || port < 0 || port > 65535) {
       throw const FormatException('APPORIUM_PORT is not a port number.');
     }
+    final secretKey = environment['APPORIUM_SECRET_KEY'];
+    if (secretKey != null &&
+        secretKey.isNotEmpty &&
+        secretKey.length < SecretBox.minimumLength) {
+      throw const FormatException(
+        'APPORIUM_SECRET_KEY needs at least 32 characters.',
+      );
+    }
     return Config(
       url: url,
       dataDir: environment['APPORIUM_DATA_DIR'] ?? 'data',
       port: port,
       trustProxy: environment['APPORIUM_TRUST_PROXY'] == 'true',
+      secretKey: secretKey == null || secretKey.isEmpty ? null : secretKey,
     );
   }
 
@@ -39,4 +51,7 @@ final class Config {
   /// Whether a reverse proxy in front of the server says, in
   /// `X-Forwarded-For`, who is asking.
   final bool trustProxy;
+
+  /// Encrypts provider tokens. Without it, no token can be saved.
+  final String? secretKey;
 }

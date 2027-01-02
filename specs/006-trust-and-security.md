@@ -29,6 +29,8 @@ How Apporium keeps people from installing something unsafe. Safe installs are th
 
 If a file changes after its release was published, the release is held again.
 
+**Default** (chosen by Claude to fill a gap, 2027-01-02; change it if the user asks): the server checks signatures made with APK Signature Scheme v2 or newer. An APK signed only with the older v1 scheme cannot be listed.
+
 A developer who changes keys with Android's key rotation also fails check 1, so a curator reviews the change. Phones on Android 8 don't support key rotation.
 
 What the checks do not do: they do not scan for malware or read the source code. A harmful release signed with the developer's real key would pass.
