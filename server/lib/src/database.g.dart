@@ -2709,6 +2709,28 @@ class $ListingsTable extends Listings with TableInfo<$ListingsTable, Listing> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _unsafeReasonMeta = const VerificationMeta(
+    'unsafeReason',
+  );
+  @override
+  late final GeneratedColumn<String> unsafeReason = GeneratedColumn<String>(
+    'unsafe_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unsafeSinceMeta = const VerificationMeta(
+    'unsafeSince',
+  );
+  @override
+  late final GeneratedColumn<int> unsafeSince = GeneratedColumn<int>(
+    'unsafe_since',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2725,6 +2747,8 @@ class $ListingsTable extends Listings with TableInfo<$ListingsTable, Listing> {
     screenshots,
     edited,
     createdAt,
+    unsafeReason,
+    unsafeSince,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2824,6 +2848,24 @@ class $ListingsTable extends Listings with TableInfo<$ListingsTable, Listing> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('unsafe_reason')) {
+      context.handle(
+        _unsafeReasonMeta,
+        unsafeReason.isAcceptableOrUnknown(
+          data['unsafe_reason']!,
+          _unsafeReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unsafe_since')) {
+      context.handle(
+        _unsafeSinceMeta,
+        unsafeSince.isAcceptableOrUnknown(
+          data['unsafe_since']!,
+          _unsafeSinceMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2895,6 +2937,14 @@ class $ListingsTable extends Listings with TableInfo<$ListingsTable, Listing> {
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      unsafeReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unsafe_reason'],
+      ),
+      unsafeSince: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unsafe_since'],
+      ),
     );
   }
 
@@ -2932,6 +2982,10 @@ class Listing extends DataClass implements Insertable<Listing> {
   /// Details a person changed, which stay as they are (spec 004).
   final List<String> edited;
   final int createdAt;
+
+  /// Why a curator marked it unsafe, and when. Null while it is not.
+  final String? unsafeReason;
+  final int? unsafeSince;
   const Listing({
     required this.id,
     required this.repositoryId,
@@ -2947,6 +3001,8 @@ class Listing extends DataClass implements Insertable<Listing> {
     required this.screenshots,
     required this.edited,
     required this.createdAt,
+    this.unsafeReason,
+    this.unsafeSince,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2985,6 +3041,12 @@ class Listing extends DataClass implements Insertable<Listing> {
       );
     }
     map['created_at'] = Variable<int>(createdAt);
+    if (!nullToAbsent || unsafeReason != null) {
+      map['unsafe_reason'] = Variable<String>(unsafeReason);
+    }
+    if (!nullToAbsent || unsafeSince != null) {
+      map['unsafe_since'] = Variable<int>(unsafeSince);
+    }
     return map;
   }
 
@@ -3012,6 +3074,12 @@ class Listing extends DataClass implements Insertable<Listing> {
       screenshots: Value(screenshots),
       edited: Value(edited),
       createdAt: Value(createdAt),
+      unsafeReason: unsafeReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unsafeReason),
+      unsafeSince: unsafeSince == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unsafeSince),
     );
   }
 
@@ -3035,6 +3103,8 @@ class Listing extends DataClass implements Insertable<Listing> {
       screenshots: serializer.fromJson<List<String>>(json['screenshots']),
       edited: serializer.fromJson<List<String>>(json['edited']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      unsafeReason: serializer.fromJson<String?>(json['unsafeReason']),
+      unsafeSince: serializer.fromJson<int?>(json['unsafeSince']),
     );
   }
   @override
@@ -3055,6 +3125,8 @@ class Listing extends DataClass implements Insertable<Listing> {
       'screenshots': serializer.toJson<List<String>>(screenshots),
       'edited': serializer.toJson<List<String>>(edited),
       'createdAt': serializer.toJson<int>(createdAt),
+      'unsafeReason': serializer.toJson<String?>(unsafeReason),
+      'unsafeSince': serializer.toJson<int?>(unsafeSince),
     };
   }
 
@@ -3073,6 +3145,8 @@ class Listing extends DataClass implements Insertable<Listing> {
     List<String>? screenshots,
     List<String>? edited,
     int? createdAt,
+    Value<String?> unsafeReason = const Value.absent(),
+    Value<int?> unsafeSince = const Value.absent(),
   }) => Listing(
     id: id ?? this.id,
     repositoryId: repositoryId ?? this.repositoryId,
@@ -3088,6 +3162,8 @@ class Listing extends DataClass implements Insertable<Listing> {
     screenshots: screenshots ?? this.screenshots,
     edited: edited ?? this.edited,
     createdAt: createdAt ?? this.createdAt,
+    unsafeReason: unsafeReason.present ? unsafeReason.value : this.unsafeReason,
+    unsafeSince: unsafeSince.present ? unsafeSince.value : this.unsafeSince,
   );
   Listing copyWithCompanion(ListingsCompanion data) {
     return Listing(
@@ -3115,6 +3191,12 @@ class Listing extends DataClass implements Insertable<Listing> {
           : this.screenshots,
       edited: data.edited.present ? data.edited.value : this.edited,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      unsafeReason: data.unsafeReason.present
+          ? data.unsafeReason.value
+          : this.unsafeReason,
+      unsafeSince: data.unsafeSince.present
+          ? data.unsafeSince.value
+          : this.unsafeSince,
     );
   }
 
@@ -3134,7 +3216,9 @@ class Listing extends DataClass implements Insertable<Listing> {
           ..write('iconUrl: $iconUrl, ')
           ..write('screenshots: $screenshots, ')
           ..write('edited: $edited, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('unsafeReason: $unsafeReason, ')
+          ..write('unsafeSince: $unsafeSince')
           ..write(')'))
         .toString();
   }
@@ -3155,6 +3239,8 @@ class Listing extends DataClass implements Insertable<Listing> {
     screenshots,
     edited,
     createdAt,
+    unsafeReason,
+    unsafeSince,
   );
   @override
   bool operator ==(Object other) =>
@@ -3173,7 +3259,9 @@ class Listing extends DataClass implements Insertable<Listing> {
           other.iconUrl == this.iconUrl &&
           other.screenshots == this.screenshots &&
           other.edited == this.edited &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.unsafeReason == this.unsafeReason &&
+          other.unsafeSince == this.unsafeSince);
 }
 
 class ListingsCompanion extends UpdateCompanion<Listing> {
@@ -3191,6 +3279,8 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
   final Value<List<String>> screenshots;
   final Value<List<String>> edited;
   final Value<int> createdAt;
+  final Value<String?> unsafeReason;
+  final Value<int?> unsafeSince;
   final Value<int> rowid;
   const ListingsCompanion({
     this.id = const Value.absent(),
@@ -3207,6 +3297,8 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
     this.screenshots = const Value.absent(),
     this.edited = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.unsafeReason = const Value.absent(),
+    this.unsafeSince = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ListingsCompanion.insert({
@@ -3224,6 +3316,8 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
     required List<String> screenshots,
     required List<String> edited,
     required int createdAt,
+    this.unsafeReason = const Value.absent(),
+    this.unsafeSince = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        repositoryId = Value(repositoryId),
@@ -3250,6 +3344,8 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
     Expression<String>? screenshots,
     Expression<String>? edited,
     Expression<int>? createdAt,
+    Expression<String>? unsafeReason,
+    Expression<int>? unsafeSince,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3267,6 +3363,8 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
       if (screenshots != null) 'screenshots': screenshots,
       if (edited != null) 'edited': edited,
       if (createdAt != null) 'created_at': createdAt,
+      if (unsafeReason != null) 'unsafe_reason': unsafeReason,
+      if (unsafeSince != null) 'unsafe_since': unsafeSince,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3286,6 +3384,8 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
     Value<List<String>>? screenshots,
     Value<List<String>>? edited,
     Value<int>? createdAt,
+    Value<String?>? unsafeReason,
+    Value<int?>? unsafeSince,
     Value<int>? rowid,
   }) {
     return ListingsCompanion(
@@ -3303,6 +3403,8 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
       screenshots: screenshots ?? this.screenshots,
       edited: edited ?? this.edited,
       createdAt: createdAt ?? this.createdAt,
+      unsafeReason: unsafeReason ?? this.unsafeReason,
+      unsafeSince: unsafeSince ?? this.unsafeSince,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3358,6 +3460,12 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (unsafeReason.present) {
+      map['unsafe_reason'] = Variable<String>(unsafeReason.value);
+    }
+    if (unsafeSince.present) {
+      map['unsafe_since'] = Variable<int>(unsafeSince.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3381,6 +3489,8 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
           ..write('screenshots: $screenshots, ')
           ..write('edited: $edited, ')
           ..write('createdAt: $createdAt, ')
+          ..write('unsafeReason: $unsafeReason, ')
+          ..write('unsafeSince: $unsafeSince, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3909,6 +4019,18 @@ class $ReleaseFilesTable extends ReleaseFiles
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _publicUrlMeta = const VerificationMeta(
+    'publicUrl',
+  );
+  @override
+  late final GeneratedColumn<String> publicUrl = GeneratedColumn<String>(
+    'public_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _stampMeta = const VerificationMeta('stamp');
   @override
   late final GeneratedColumn<String> stamp = GeneratedColumn<String>(
@@ -4011,6 +4133,7 @@ class $ReleaseFilesTable extends ReleaseFiles
     tag,
     name,
     url,
+    publicUrl,
     stamp,
     sha256,
     size,
@@ -4065,6 +4188,12 @@ class $ReleaseFilesTable extends ReleaseFiles
       );
     } else if (isInserting) {
       context.missing(_urlMeta);
+    }
+    if (data.containsKey('public_url')) {
+      context.handle(
+        _publicUrlMeta,
+        publicUrl.isAcceptableOrUnknown(data['public_url']!, _publicUrlMeta),
+      );
     }
     if (data.containsKey('stamp')) {
       context.handle(
@@ -4153,6 +4282,10 @@ class $ReleaseFilesTable extends ReleaseFiles
         DriftSqlType.string,
         data['${effectivePrefix}url'],
       )!,
+      publicUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_url'],
+      )!,
       stamp: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}stamp'],
@@ -4219,7 +4352,12 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
   final String listingId;
   final String tag;
   final String name;
+
+  /// Where the server fetches it, which may need the provider token.
   final String url;
+
+  /// Where clients fetch it from a public repository.
+  final String publicUrl;
   final String stamp;
   final String sha256;
   final int size;
@@ -4235,6 +4373,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
     required this.tag,
     required this.name,
     required this.url,
+    required this.publicUrl,
     required this.stamp,
     required this.sha256,
     required this.size,
@@ -4253,6 +4392,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
     map['tag'] = Variable<String>(tag);
     map['name'] = Variable<String>(name);
     map['url'] = Variable<String>(url);
+    map['public_url'] = Variable<String>(publicUrl);
     map['stamp'] = Variable<String>(stamp);
     map['sha256'] = Variable<String>(sha256);
     map['size'] = Variable<int>(size);
@@ -4284,6 +4424,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
       tag: Value(tag),
       name: Value(name),
       url: Value(url),
+      publicUrl: Value(publicUrl),
       stamp: Value(stamp),
       sha256: Value(sha256),
       size: Value(size),
@@ -4307,6 +4448,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
       tag: serializer.fromJson<String>(json['tag']),
       name: serializer.fromJson<String>(json['name']),
       url: serializer.fromJson<String>(json['url']),
+      publicUrl: serializer.fromJson<String>(json['publicUrl']),
       stamp: serializer.fromJson<String>(json['stamp']),
       sha256: serializer.fromJson<String>(json['sha256']),
       size: serializer.fromJson<int>(json['size']),
@@ -4327,6 +4469,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
       'tag': serializer.toJson<String>(tag),
       'name': serializer.toJson<String>(name),
       'url': serializer.toJson<String>(url),
+      'publicUrl': serializer.toJson<String>(publicUrl),
       'stamp': serializer.toJson<String>(stamp),
       'sha256': serializer.toJson<String>(sha256),
       'size': serializer.toJson<int>(size),
@@ -4345,6 +4488,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
     String? tag,
     String? name,
     String? url,
+    String? publicUrl,
     String? stamp,
     String? sha256,
     int? size,
@@ -4360,6 +4504,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
     tag: tag ?? this.tag,
     name: name ?? this.name,
     url: url ?? this.url,
+    publicUrl: publicUrl ?? this.publicUrl,
     stamp: stamp ?? this.stamp,
     sha256: sha256 ?? this.sha256,
     size: size ?? this.size,
@@ -4377,6 +4522,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
       tag: data.tag.present ? data.tag.value : this.tag,
       name: data.name.present ? data.name.value : this.name,
       url: data.url.present ? data.url.value : this.url,
+      publicUrl: data.publicUrl.present ? data.publicUrl.value : this.publicUrl,
       stamp: data.stamp.present ? data.stamp.value : this.stamp,
       sha256: data.sha256.present ? data.sha256.value : this.sha256,
       size: data.size.present ? data.size.value : this.size,
@@ -4405,6 +4551,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
           ..write('tag: $tag, ')
           ..write('name: $name, ')
           ..write('url: $url, ')
+          ..write('publicUrl: $publicUrl, ')
           ..write('stamp: $stamp, ')
           ..write('sha256: $sha256, ')
           ..write('size: $size, ')
@@ -4425,6 +4572,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
     tag,
     name,
     url,
+    publicUrl,
     stamp,
     sha256,
     size,
@@ -4444,6 +4592,7 @@ class ReleaseFile extends DataClass implements Insertable<ReleaseFile> {
           other.tag == this.tag &&
           other.name == this.name &&
           other.url == this.url &&
+          other.publicUrl == this.publicUrl &&
           other.stamp == this.stamp &&
           other.sha256 == this.sha256 &&
           other.size == this.size &&
@@ -4461,6 +4610,7 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
   final Value<String> tag;
   final Value<String> name;
   final Value<String> url;
+  final Value<String> publicUrl;
   final Value<String> stamp;
   final Value<String> sha256;
   final Value<int> size;
@@ -4477,6 +4627,7 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
     this.tag = const Value.absent(),
     this.name = const Value.absent(),
     this.url = const Value.absent(),
+    this.publicUrl = const Value.absent(),
     this.stamp = const Value.absent(),
     this.sha256 = const Value.absent(),
     this.size = const Value.absent(),
@@ -4494,6 +4645,7 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
     required String tag,
     required String name,
     required String url,
+    this.publicUrl = const Value.absent(),
     required String stamp,
     required String sha256,
     required int size,
@@ -4524,6 +4676,7 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
     Expression<String>? tag,
     Expression<String>? name,
     Expression<String>? url,
+    Expression<String>? publicUrl,
     Expression<String>? stamp,
     Expression<String>? sha256,
     Expression<int>? size,
@@ -4541,6 +4694,7 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
       if (tag != null) 'tag': tag,
       if (name != null) 'name': name,
       if (url != null) 'url': url,
+      if (publicUrl != null) 'public_url': publicUrl,
       if (stamp != null) 'stamp': stamp,
       if (sha256 != null) 'sha256': sha256,
       if (size != null) 'size': size,
@@ -4560,6 +4714,7 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
     Value<String>? tag,
     Value<String>? name,
     Value<String>? url,
+    Value<String>? publicUrl,
     Value<String>? stamp,
     Value<String>? sha256,
     Value<int>? size,
@@ -4577,6 +4732,7 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
       tag: tag ?? this.tag,
       name: name ?? this.name,
       url: url ?? this.url,
+      publicUrl: publicUrl ?? this.publicUrl,
       stamp: stamp ?? this.stamp,
       sha256: sha256 ?? this.sha256,
       size: size ?? this.size,
@@ -4605,6 +4761,9 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
     }
     if (url.present) {
       map['url'] = Variable<String>(url.value);
+    }
+    if (publicUrl.present) {
+      map['public_url'] = Variable<String>(publicUrl.value);
     }
     if (stamp.present) {
       map['stamp'] = Variable<String>(stamp.value);
@@ -4655,6 +4814,7 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
           ..write('tag: $tag, ')
           ..write('name: $name, ')
           ..write('url: $url, ')
+          ..write('publicUrl: $publicUrl, ')
           ..write('stamp: $stamp, ')
           ..write('sha256: $sha256, ')
           ..write('size: $size, ')
@@ -4665,6 +4825,922 @@ class ReleaseFilesCompanion extends UpdateCompanion<ReleaseFile> {
           ..write('abis: $abis, ')
           ..write('permissions: $permissions, ')
           ..write('certificates: $certificates, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReportsTable extends Reports with TableInfo<$ReportsTable, Report> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReportsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _listingIdMeta = const VerificationMeta(
+    'listingId',
+  );
+  @override
+  late final GeneratedColumn<String> listingId = GeneratedColumn<String>(
+    'listing_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES listings (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    listingId,
+    accountId,
+    reason,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reports';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Report> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('listing_id')) {
+      context.handle(
+        _listingIdMeta,
+        listingId.isAcceptableOrUnknown(data['listing_id']!, _listingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listingIdMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reasonMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {listingId, accountId},
+  ];
+  @override
+  Report map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Report(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      listingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}listing_id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ReportsTable createAlias(String alias) {
+    return $ReportsTable(attachedDatabase, alias);
+  }
+}
+
+class Report extends DataClass implements Insertable<Report> {
+  final String id;
+  final String listingId;
+  final String accountId;
+  final String reason;
+  final int createdAt;
+  const Report({
+    required this.id,
+    required this.listingId,
+    required this.accountId,
+    required this.reason,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['listing_id'] = Variable<String>(listingId);
+    map['account_id'] = Variable<String>(accountId);
+    map['reason'] = Variable<String>(reason);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  ReportsCompanion toCompanion(bool nullToAbsent) {
+    return ReportsCompanion(
+      id: Value(id),
+      listingId: Value(listingId),
+      accountId: Value(accountId),
+      reason: Value(reason),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Report.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Report(
+      id: serializer.fromJson<String>(json['id']),
+      listingId: serializer.fromJson<String>(json['listingId']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      reason: serializer.fromJson<String>(json['reason']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'listingId': serializer.toJson<String>(listingId),
+      'accountId': serializer.toJson<String>(accountId),
+      'reason': serializer.toJson<String>(reason),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  Report copyWith({
+    String? id,
+    String? listingId,
+    String? accountId,
+    String? reason,
+    int? createdAt,
+  }) => Report(
+    id: id ?? this.id,
+    listingId: listingId ?? this.listingId,
+    accountId: accountId ?? this.accountId,
+    reason: reason ?? this.reason,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  Report copyWithCompanion(ReportsCompanion data) {
+    return Report(
+      id: data.id.present ? data.id.value : this.id,
+      listingId: data.listingId.present ? data.listingId.value : this.listingId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Report(')
+          ..write('id: $id, ')
+          ..write('listingId: $listingId, ')
+          ..write('accountId: $accountId, ')
+          ..write('reason: $reason, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, listingId, accountId, reason, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Report &&
+          other.id == this.id &&
+          other.listingId == this.listingId &&
+          other.accountId == this.accountId &&
+          other.reason == this.reason &&
+          other.createdAt == this.createdAt);
+}
+
+class ReportsCompanion extends UpdateCompanion<Report> {
+  final Value<String> id;
+  final Value<String> listingId;
+  final Value<String> accountId;
+  final Value<String> reason;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const ReportsCompanion({
+    this.id = const Value.absent(),
+    this.listingId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReportsCompanion.insert({
+    required String id,
+    required String listingId,
+    required String accountId,
+    required String reason,
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       listingId = Value(listingId),
+       accountId = Value(accountId),
+       reason = Value(reason),
+       createdAt = Value(createdAt);
+  static Insertable<Report> custom({
+    Expression<String>? id,
+    Expression<String>? listingId,
+    Expression<String>? accountId,
+    Expression<String>? reason,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (listingId != null) 'listing_id': listingId,
+      if (accountId != null) 'account_id': accountId,
+      if (reason != null) 'reason': reason,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReportsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? listingId,
+    Value<String>? accountId,
+    Value<String>? reason,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ReportsCompanion(
+      id: id ?? this.id,
+      listingId: listingId ?? this.listingId,
+      accountId: accountId ?? this.accountId,
+      reason: reason ?? this.reason,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (listingId.present) {
+      map['listing_id'] = Variable<String>(listingId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReportsCompanion(')
+          ..write('id: $id, ')
+          ..write('listingId: $listingId, ')
+          ..write('accountId: $accountId, ')
+          ..write('reason: $reason, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GrantsTable extends Grants with TableInfo<$GrantsTable, Grant> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GrantsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _listingIdMeta = const VerificationMeta(
+    'listingId',
+  );
+  @override
+  late final GeneratedColumn<String> listingId = GeneratedColumn<String>(
+    'listing_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES listings (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [listingId, accountId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'grants';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Grant> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('listing_id')) {
+      context.handle(
+        _listingIdMeta,
+        listingId.isAcceptableOrUnknown(data['listing_id']!, _listingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listingIdMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {listingId, accountId};
+  @override
+  Grant map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Grant(
+      listingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}listing_id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+    );
+  }
+
+  @override
+  $GrantsTable createAlias(String alias) {
+    return $GrantsTable(attachedDatabase, alias);
+  }
+}
+
+class Grant extends DataClass implements Insertable<Grant> {
+  final String listingId;
+  final String accountId;
+  const Grant({required this.listingId, required this.accountId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['listing_id'] = Variable<String>(listingId);
+    map['account_id'] = Variable<String>(accountId);
+    return map;
+  }
+
+  GrantsCompanion toCompanion(bool nullToAbsent) {
+    return GrantsCompanion(
+      listingId: Value(listingId),
+      accountId: Value(accountId),
+    );
+  }
+
+  factory Grant.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Grant(
+      listingId: serializer.fromJson<String>(json['listingId']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'listingId': serializer.toJson<String>(listingId),
+      'accountId': serializer.toJson<String>(accountId),
+    };
+  }
+
+  Grant copyWith({String? listingId, String? accountId}) => Grant(
+    listingId: listingId ?? this.listingId,
+    accountId: accountId ?? this.accountId,
+  );
+  Grant copyWithCompanion(GrantsCompanion data) {
+    return Grant(
+      listingId: data.listingId.present ? data.listingId.value : this.listingId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Grant(')
+          ..write('listingId: $listingId, ')
+          ..write('accountId: $accountId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(listingId, accountId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Grant &&
+          other.listingId == this.listingId &&
+          other.accountId == this.accountId);
+}
+
+class GrantsCompanion extends UpdateCompanion<Grant> {
+  final Value<String> listingId;
+  final Value<String> accountId;
+  final Value<int> rowid;
+  const GrantsCompanion({
+    this.listingId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GrantsCompanion.insert({
+    required String listingId,
+    required String accountId,
+    this.rowid = const Value.absent(),
+  }) : listingId = Value(listingId),
+       accountId = Value(accountId);
+  static Insertable<Grant> custom({
+    Expression<String>? listingId,
+    Expression<String>? accountId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (listingId != null) 'listing_id': listingId,
+      if (accountId != null) 'account_id': accountId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GrantsCompanion copyWith({
+    Value<String>? listingId,
+    Value<String>? accountId,
+    Value<int>? rowid,
+  }) {
+    return GrantsCompanion(
+      listingId: listingId ?? this.listingId,
+      accountId: accountId ?? this.accountId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (listingId.present) {
+      map['listing_id'] = Variable<String>(listingId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GrantsCompanion(')
+          ..write('listingId: $listingId, ')
+          ..write('accountId: $accountId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProfilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _preferencesMeta = const VerificationMeta(
+    'preferences',
+  );
+  @override
+  late final GeneratedColumn<String> preferences = GeneratedColumn<String>(
+    'preferences',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _saveAppsMeta = const VerificationMeta(
+    'saveApps',
+  );
+  @override
+  late final GeneratedColumn<bool> saveApps = GeneratedColumn<bool>(
+    'save_apps',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("save_apps" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> apps =
+      GeneratedColumn<String>(
+        'apps',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<String>>($ProfilesTable.$converterapps);
+  @override
+  List<GeneratedColumn> get $columns => [
+    accountId,
+    preferences,
+    saveApps,
+    apps,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'profiles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Profile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('preferences')) {
+      context.handle(
+        _preferencesMeta,
+        preferences.isAcceptableOrUnknown(
+          data['preferences']!,
+          _preferencesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('save_apps')) {
+      context.handle(
+        _saveAppsMeta,
+        saveApps.isAcceptableOrUnknown(data['save_apps']!, _saveAppsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId};
+  @override
+  Profile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Profile(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      preferences: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}preferences'],
+      )!,
+      saveApps: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}save_apps'],
+      )!,
+      apps: $ProfilesTable.$converterapps.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}apps'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $ProfilesTable createAlias(String alias) {
+    return $ProfilesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<List<String>, String> $converterapps =
+      const StringList();
+}
+
+class Profile extends DataClass implements Insertable<Profile> {
+  final String accountId;
+  final String preferences;
+  final bool saveApps;
+  final List<String> apps;
+  const Profile({
+    required this.accountId,
+    required this.preferences,
+    required this.saveApps,
+    required this.apps,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['preferences'] = Variable<String>(preferences);
+    map['save_apps'] = Variable<bool>(saveApps);
+    {
+      map['apps'] = Variable<String>($ProfilesTable.$converterapps.toSql(apps));
+    }
+    return map;
+  }
+
+  ProfilesCompanion toCompanion(bool nullToAbsent) {
+    return ProfilesCompanion(
+      accountId: Value(accountId),
+      preferences: Value(preferences),
+      saveApps: Value(saveApps),
+      apps: Value(apps),
+    );
+  }
+
+  factory Profile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Profile(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      preferences: serializer.fromJson<String>(json['preferences']),
+      saveApps: serializer.fromJson<bool>(json['saveApps']),
+      apps: serializer.fromJson<List<String>>(json['apps']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'preferences': serializer.toJson<String>(preferences),
+      'saveApps': serializer.toJson<bool>(saveApps),
+      'apps': serializer.toJson<List<String>>(apps),
+    };
+  }
+
+  Profile copyWith({
+    String? accountId,
+    String? preferences,
+    bool? saveApps,
+    List<String>? apps,
+  }) => Profile(
+    accountId: accountId ?? this.accountId,
+    preferences: preferences ?? this.preferences,
+    saveApps: saveApps ?? this.saveApps,
+    apps: apps ?? this.apps,
+  );
+  Profile copyWithCompanion(ProfilesCompanion data) {
+    return Profile(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      preferences: data.preferences.present
+          ? data.preferences.value
+          : this.preferences,
+      saveApps: data.saveApps.present ? data.saveApps.value : this.saveApps,
+      apps: data.apps.present ? data.apps.value : this.apps,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Profile(')
+          ..write('accountId: $accountId, ')
+          ..write('preferences: $preferences, ')
+          ..write('saveApps: $saveApps, ')
+          ..write('apps: $apps')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(accountId, preferences, saveApps, apps);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Profile &&
+          other.accountId == this.accountId &&
+          other.preferences == this.preferences &&
+          other.saveApps == this.saveApps &&
+          other.apps == this.apps);
+}
+
+class ProfilesCompanion extends UpdateCompanion<Profile> {
+  final Value<String> accountId;
+  final Value<String> preferences;
+  final Value<bool> saveApps;
+  final Value<List<String>> apps;
+  final Value<int> rowid;
+  const ProfilesCompanion({
+    this.accountId = const Value.absent(),
+    this.preferences = const Value.absent(),
+    this.saveApps = const Value.absent(),
+    this.apps = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProfilesCompanion.insert({
+    required String accountId,
+    this.preferences = const Value.absent(),
+    this.saveApps = const Value.absent(),
+    this.apps = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId);
+  static Insertable<Profile> custom({
+    Expression<String>? accountId,
+    Expression<String>? preferences,
+    Expression<bool>? saveApps,
+    Expression<String>? apps,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (preferences != null) 'preferences': preferences,
+      if (saveApps != null) 'save_apps': saveApps,
+      if (apps != null) 'apps': apps,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProfilesCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? preferences,
+    Value<bool>? saveApps,
+    Value<List<String>>? apps,
+    Value<int>? rowid,
+  }) {
+    return ProfilesCompanion(
+      accountId: accountId ?? this.accountId,
+      preferences: preferences ?? this.preferences,
+      saveApps: saveApps ?? this.saveApps,
+      apps: apps ?? this.apps,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (preferences.present) {
+      map['preferences'] = Variable<String>(preferences.value);
+    }
+    if (saveApps.present) {
+      map['save_apps'] = Variable<bool>(saveApps.value);
+    }
+    if (apps.present) {
+      map['apps'] = Variable<String>(
+        $ProfilesTable.$converterapps.toSql(apps.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfilesCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('preferences: $preferences, ')
+          ..write('saveApps: $saveApps, ')
+          ..write('apps: $apps, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4685,6 +5761,9 @@ abstract class _$Database extends GeneratedDatabase {
   late final $ListingsTable listings = $ListingsTable(this);
   late final $ReleasesTable releases = $ReleasesTable(this);
   late final $ReleaseFilesTable releaseFiles = $ReleaseFilesTable(this);
+  late final $ReportsTable reports = $ReportsTable(this);
+  late final $GrantsTable grants = $GrantsTable(this);
+  late final $ProfilesTable profiles = $ProfilesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4701,6 +5780,9 @@ abstract class _$Database extends GeneratedDatabase {
     listings,
     releases,
     releaseFiles,
+    reports,
+    grants,
+    profiles,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4738,6 +5820,41 @@ abstract class _$Database extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('releases', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'listings',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('reports', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('reports', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'listings',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('grants', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('grants', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('profiles', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -4811,6 +5928,63 @@ final class $$AccountsTableReferences
     ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_suggestionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ReportsTable, List<Report>> _reportsRefsTable(
+    _$Database db,
+  ) => MultiTypedResultKey.fromTable(
+    db.reports,
+    aliasName: 'accounts__id__reports__account_id',
+  );
+
+  $$ReportsTableProcessedTableManager get reportsRefs {
+    final manager = $$ReportsTableTableManager(
+      $_db,
+      $_db.reports,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_reportsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GrantsTable, List<Grant>> _grantsRefsTable(
+    _$Database db,
+  ) => MultiTypedResultKey.fromTable(
+    db.grants,
+    aliasName: 'accounts__id__grants__account_id',
+  );
+
+  $$GrantsTableProcessedTableManager get grantsRefs {
+    final manager = $$GrantsTableTableManager(
+      $_db,
+      $_db.grants,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_grantsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ProfilesTable, List<Profile>> _profilesRefsTable(
+    _$Database db,
+  ) => MultiTypedResultKey.fromTable(
+    db.profiles,
+    aliasName: 'accounts__id__profiles__account_id',
+  );
+
+  $$ProfilesTableProcessedTableManager get profilesRefs {
+    final manager = $$ProfilesTableTableManager(
+      $_db,
+      $_db.profiles,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_profilesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4912,6 +6086,81 @@ class $$AccountsTableFilterComposer
           }) => $$SuggestionsTableFilterComposer(
             $db: $db,
             $table: $db.suggestions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reportsRefs(
+    Expression<bool> Function($$ReportsTableFilterComposer f) f,
+  ) {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableFilterComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> grantsRefs(
+    Expression<bool> Function($$GrantsTableFilterComposer f) f,
+  ) {
+    final $$GrantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.grants,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GrantsTableFilterComposer(
+            $db: $db,
+            $table: $db.grants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> profilesRefs(
+    Expression<bool> Function($$ProfilesTableFilterComposer f) f,
+  ) {
+    final $$ProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.profiles,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5047,6 +6296,81 @@ class $$AccountsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> reportsRefs<T extends Object>(
+    Expression<T> Function($$ReportsTableAnnotationComposer a) f,
+  ) {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> grantsRefs<T extends Object>(
+    Expression<T> Function($$GrantsTableAnnotationComposer a) f,
+  ) {
+    final $$GrantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.grants,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GrantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.grants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> profilesRefs<T extends Object>(
+    Expression<T> Function($$ProfilesTableAnnotationComposer a) f,
+  ) {
+    final $$ProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$AccountsTableTableManager
@@ -5066,6 +6390,9 @@ class $$AccountsTableTableManager
             bool signInMethodsRefs,
             bool sessionsRefs,
             bool suggestionsRefs,
+            bool reportsRefs,
+            bool grantsRefs,
+            bool profilesRefs,
           })
         > {
   $$AccountsTableTableManager(_$Database db, $AccountsTable table)
@@ -5120,6 +6447,9 @@ class $$AccountsTableTableManager
                 signInMethodsRefs = false,
                 sessionsRefs = false,
                 suggestionsRefs = false,
+                reportsRefs = false,
+                grantsRefs = false,
+                profilesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -5127,6 +6457,9 @@ class $$AccountsTableTableManager
                     if (signInMethodsRefs) db.signInMethods,
                     if (sessionsRefs) db.sessions,
                     if (suggestionsRefs) db.suggestions,
+                    if (reportsRefs) db.reports,
+                    if (grantsRefs) db.grants,
+                    if (profilesRefs) db.profiles,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -5191,6 +6524,66 @@ class $$AccountsTableTableManager
                           referencedColumn: 'account_id',
                           typedResults: items,
                         ),
+                      if (reportsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          Report,
+                          $ReportsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._reportsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reportsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (grantsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          Grant,
+                          $GrantsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._grantsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).grantsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (profilesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          Profile,
+                          $ProfilesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._profilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).profilesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -5215,6 +6608,9 @@ typedef $$AccountsTableProcessedTableManager =
         bool signInMethodsRefs,
         bool sessionsRefs,
         bool suggestionsRefs,
+        bool reportsRefs,
+        bool grantsRefs,
+        bool profilesRefs,
       })
     >;
 typedef $$SignInMethodsTableCreateCompanionBuilder =
@@ -7170,6 +8566,8 @@ typedef $$ListingsTableCreateCompanionBuilder = ListingsCompanion Function({
   required List<String> screenshots,
   required List<String> edited,
   required int createdAt,
+  Value<String?> unsafeReason,
+  Value<int?> unsafeSince,
   Value<int> rowid,
 });
 typedef $$ListingsTableUpdateCompanionBuilder = ListingsCompanion Function({
@@ -7187,6 +8585,8 @@ typedef $$ListingsTableUpdateCompanionBuilder = ListingsCompanion Function({
   Value<List<String>> screenshots,
   Value<List<String>> edited,
   Value<int> createdAt,
+  Value<String?> unsafeReason,
+  Value<int?> unsafeSince,
   Value<int> rowid,
 });
 
@@ -7225,6 +8625,44 @@ final class $$ListingsTableReferences
     ).filter((f) => f.listingId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_releasesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ReportsTable, List<Report>> _reportsRefsTable(
+    _$Database db,
+  ) => MultiTypedResultKey.fromTable(
+    db.reports,
+    aliasName: 'listings__id__reports__listing_id',
+  );
+
+  $$ReportsTableProcessedTableManager get reportsRefs {
+    final manager = $$ReportsTableTableManager(
+      $_db,
+      $_db.reports,
+    ).filter((f) => f.listingId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_reportsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GrantsTable, List<Grant>> _grantsRefsTable(
+    _$Database db,
+  ) => MultiTypedResultKey.fromTable(
+    db.grants,
+    aliasName: 'listings__id__grants__listing_id',
+  );
+
+  $$GrantsTableProcessedTableManager get grantsRefs {
+    final manager = $$GrantsTableTableManager(
+      $_db,
+      $_db.grants,
+    ).filter((f) => f.listingId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_grantsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -7308,6 +8746,16 @@ class $$ListingsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get unsafeReason => $composableBuilder(
+    column: $table.unsafeReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unsafeSince => $composableBuilder(
+    column: $table.unsafeSince,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$RepositoriesTableFilterComposer get repositoryId {
     final $$RepositoriesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -7347,6 +8795,56 @@ class $$ListingsTableFilterComposer
           }) => $$ReleasesTableFilterComposer(
             $db: $db,
             $table: $db.releases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reportsRefs(
+    Expression<bool> Function($$ReportsTableFilterComposer f) f,
+  ) {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.listingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableFilterComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> grantsRefs(
+    Expression<bool> Function($$GrantsTableFilterComposer f) f,
+  ) {
+    final $$GrantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.grants,
+      getReferencedColumn: (t) => t.listingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GrantsTableFilterComposer(
+            $db: $db,
+            $table: $db.grants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7428,6 +8926,16 @@ class $$ListingsTableOrderingComposer
 
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unsafeReason => $composableBuilder(
+    column: $table.unsafeReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unsafeSince => $composableBuilder(
+    column: $table.unsafeSince,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7513,6 +9021,16 @@ class $$ListingsTableAnnotationComposer
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
+  GeneratedColumn<String> get unsafeReason => $composableBuilder(
+    column: $table.unsafeReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unsafeSince => $composableBuilder(
+    column: $table.unsafeSince,
+    builder: (column) => column,
+  );
+
   $$RepositoriesTableAnnotationComposer get repositoryId {
     final $$RepositoriesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -7560,6 +9078,56 @@ class $$ListingsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> reportsRefs<T extends Object>(
+    Expression<T> Function($$ReportsTableAnnotationComposer a) f,
+  ) {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.listingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> grantsRefs<T extends Object>(
+    Expression<T> Function($$GrantsTableAnnotationComposer a) f,
+  ) {
+    final $$GrantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.grants,
+      getReferencedColumn: (t) => t.listingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GrantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.grants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ListingsTableTableManager
@@ -7575,7 +9143,12 @@ class $$ListingsTableTableManager
           $$ListingsTableUpdateCompanionBuilder,
           (Listing, $$ListingsTableReferences),
           Listing,
-          PrefetchHooks Function({bool repositoryId, bool releasesRefs})
+          PrefetchHooks Function({
+            bool repositoryId,
+            bool releasesRefs,
+            bool reportsRefs,
+            bool grantsRefs,
+          })
         > {
   $$ListingsTableTableManager(_$Database db, $ListingsTable table)
     : super(
@@ -7604,6 +9177,8 @@ class $$ListingsTableTableManager
                 Value<List<String>> screenshots = const Value.absent(),
                 Value<List<String>> edited = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String?> unsafeReason = const Value.absent(),
+                Value<int?> unsafeSince = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ListingsCompanion(
                 id: id,
@@ -7620,6 +9195,8 @@ class $$ListingsTableTableManager
                 screenshots: screenshots,
                 edited: edited,
                 createdAt: createdAt,
+                unsafeReason: unsafeReason,
+                unsafeSince: unsafeSince,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7638,6 +9215,8 @@ class $$ListingsTableTableManager
                 required List<String> screenshots,
                 required List<String> edited,
                 required int createdAt,
+                Value<String?> unsafeReason = const Value.absent(),
+                Value<int?> unsafeSince = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ListingsCompanion.insert(
                 id: id,
@@ -7654,6 +9233,8 @@ class $$ListingsTableTableManager
                 screenshots: screenshots,
                 edited: edited,
                 createdAt: createdAt,
+                unsafeReason: unsafeReason,
+                unsafeSince: unsafeSince,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7665,10 +9246,19 @@ class $$ListingsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({repositoryId = false, releasesRefs = false}) {
+              ({
+                repositoryId = false,
+                releasesRefs = false,
+                reportsRefs = false,
+                grantsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [if (releasesRefs) db.releases],
+                  explicitlyWatchedTables: [
+                    if (releasesRefs) db.releases,
+                    if (reportsRefs) db.reports,
+                    if (grantsRefs) db.grants,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -7721,6 +9311,46 @@ class $$ListingsTableTableManager
                           referencedColumn: 'listing_id',
                           typedResults: items,
                         ),
+                      if (reportsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Listing,
+                          $ListingsTable,
+                          Report,
+                          $ReportsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ListingsTableReferences
+                              ._reportsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ListingsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reportsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'listing_id',
+                          typedResults: items,
+                        ),
+                      if (grantsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Listing,
+                          $ListingsTable,
+                          Grant,
+                          $GrantsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ListingsTableReferences
+                              ._grantsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ListingsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).grantsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'listing_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7741,7 +9371,12 @@ typedef $$ListingsTableProcessedTableManager =
       $$ListingsTableUpdateCompanionBuilder,
       (Listing, $$ListingsTableReferences),
       Listing,
-      PrefetchHooks Function({bool repositoryId, bool releasesRefs})
+      PrefetchHooks Function({
+        bool repositoryId,
+        bool releasesRefs,
+        bool reportsRefs,
+        bool grantsRefs,
+      })
     >;
 typedef $$ReleasesTableCreateCompanionBuilder = ReleasesCompanion Function({
   required String listingId,
@@ -8105,6 +9740,7 @@ typedef $$ReleaseFilesTableCreateCompanionBuilder =
       required String tag,
       required String name,
       required String url,
+      Value<String> publicUrl,
       required String stamp,
       required String sha256,
       required int size,
@@ -8123,6 +9759,7 @@ typedef $$ReleaseFilesTableUpdateCompanionBuilder =
       Value<String> tag,
       Value<String> name,
       Value<String> url,
+      Value<String> publicUrl,
       Value<String> stamp,
       Value<String> sha256,
       Value<int> size,
@@ -8162,6 +9799,11 @@ class $$ReleaseFilesTableFilterComposer
 
   ColumnFilters<String> get url => $composableBuilder(
     column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicUrl => $composableBuilder(
+    column: $table.publicUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8248,6 +9890,11 @@ class $$ReleaseFilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get publicUrl => $composableBuilder(
+    column: $table.publicUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get stamp => $composableBuilder(
     column: $table.stamp,
     builder: (column) => ColumnOrderings(column),
@@ -8319,6 +9966,9 @@ class $$ReleaseFilesTableAnnotationComposer
 
   GeneratedColumn<String> get url =>
       $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get publicUrl =>
+      $composableBuilder(column: $table.publicUrl, builder: (column) => column);
 
   GeneratedColumn<String> get stamp =>
       $composableBuilder(column: $table.stamp, builder: (column) => column);
@@ -8396,6 +10046,7 @@ class $$ReleaseFilesTableTableManager
                 Value<String> tag = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> url = const Value.absent(),
+                Value<String> publicUrl = const Value.absent(),
                 Value<String> stamp = const Value.absent(),
                 Value<String> sha256 = const Value.absent(),
                 Value<int> size = const Value.absent(),
@@ -8412,6 +10063,7 @@ class $$ReleaseFilesTableTableManager
                 tag: tag,
                 name: name,
                 url: url,
+                publicUrl: publicUrl,
                 stamp: stamp,
                 sha256: sha256,
                 size: size,
@@ -8430,6 +10082,7 @@ class $$ReleaseFilesTableTableManager
                 required String tag,
                 required String name,
                 required String url,
+                Value<String> publicUrl = const Value.absent(),
                 required String stamp,
                 required String sha256,
                 required int size,
@@ -8446,6 +10099,7 @@ class $$ReleaseFilesTableTableManager
                 tag: tag,
                 name: name,
                 url: url,
+                publicUrl: publicUrl,
                 stamp: stamp,
                 sha256: sha256,
                 size: size,
@@ -8492,6 +10146,1037 @@ typedef $$ReleaseFilesTableProcessedTableManager =
       ReleaseFile,
       PrefetchHooks Function()
     >;
+typedef $$ReportsTableCreateCompanionBuilder = ReportsCompanion Function({
+  required String id,
+  required String listingId,
+  required String accountId,
+  required String reason,
+  required int createdAt,
+  Value<int> rowid,
+});
+typedef $$ReportsTableUpdateCompanionBuilder = ReportsCompanion Function({
+  Value<String> id,
+  Value<String> listingId,
+  Value<String> accountId,
+  Value<String> reason,
+  Value<int> createdAt,
+  Value<int> rowid,
+});
+
+final class $$ReportsTableReferences
+    extends BaseReferences<_$Database, $ReportsTable, Report> {
+  $$ReportsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ListingsTable _listingIdTable(_$Database db) =>
+      db.listings.createAlias('reports__listing_id__listings__id');
+
+  $$ListingsTableProcessedTableManager get listingId {
+    final $_column = $_itemColumn<String>('listing_id')!;
+
+    final manager = $$ListingsTableTableManager(
+      $_db,
+      $_db.listings,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_listingIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $AccountsTable _accountIdTable(_$Database db) =>
+      db.accounts.createAlias('reports__account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ReportsTableFilterComposer extends Composer<_$Database, $ReportsTable> {
+  $$ReportsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ListingsTableFilterComposer get listingId {
+    final $$ListingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listingId,
+      referencedTable: $db.listings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ListingsTableFilterComposer(
+            $db: $db,
+            $table: $db.listings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableFilterComposer get accountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReportsTableOrderingComposer
+    extends Composer<_$Database, $ReportsTable> {
+  $$ReportsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ListingsTableOrderingComposer get listingId {
+    final $$ListingsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listingId,
+      referencedTable: $db.listings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ListingsTableOrderingComposer(
+            $db: $db,
+            $table: $db.listings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableOrderingComposer get accountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReportsTableAnnotationComposer
+    extends Composer<_$Database, $ReportsTable> {
+  $$ReportsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ListingsTableAnnotationComposer get listingId {
+    final $$ListingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listingId,
+      referencedTable: $db.listings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ListingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.listings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableAnnotationComposer get accountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReportsTableTableManager
+    extends
+        RootTableManager<
+          _$Database,
+          $ReportsTable,
+          Report,
+          $$ReportsTableFilterComposer,
+          $$ReportsTableOrderingComposer,
+          $$ReportsTableAnnotationComposer,
+          $$ReportsTableCreateCompanionBuilder,
+          $$ReportsTableUpdateCompanionBuilder,
+          (Report, $$ReportsTableReferences),
+          Report,
+          PrefetchHooks Function({bool listingId, bool accountId})
+        > {
+  $$ReportsTableTableManager(_$Database db, $ReportsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReportsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReportsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReportsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> listingId = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String> reason = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReportsCompanion(
+                id: id,
+                listingId: listingId,
+                accountId: accountId,
+                reason: reason,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String listingId,
+                required String accountId,
+                required String reason,
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ReportsCompanion.insert(
+                id: id,
+                listingId: listingId,
+                accountId: accountId,
+                reason: reason,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReportsTable, Report>(table),
+                  $$ReportsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({listingId = false, accountId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (listingId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.listingId,
+                        referencedTable: $$ReportsTableReferences
+                            ._listingIdTable(db),
+                        referencedColumn: $$ReportsTableReferences
+                            ._listingIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (accountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.accountId,
+                        referencedTable: $$ReportsTableReferences
+                            ._accountIdTable(db),
+                        referencedColumn: $$ReportsTableReferences
+                            ._accountIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ReportsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Database,
+      $ReportsTable,
+      Report,
+      $$ReportsTableFilterComposer,
+      $$ReportsTableOrderingComposer,
+      $$ReportsTableAnnotationComposer,
+      $$ReportsTableCreateCompanionBuilder,
+      $$ReportsTableUpdateCompanionBuilder,
+      (Report, $$ReportsTableReferences),
+      Report,
+      PrefetchHooks Function({bool listingId, bool accountId})
+    >;
+typedef $$GrantsTableCreateCompanionBuilder = GrantsCompanion Function({
+  required String listingId,
+  required String accountId,
+  Value<int> rowid,
+});
+typedef $$GrantsTableUpdateCompanionBuilder = GrantsCompanion Function({
+  Value<String> listingId,
+  Value<String> accountId,
+  Value<int> rowid,
+});
+
+final class $$GrantsTableReferences
+    extends BaseReferences<_$Database, $GrantsTable, Grant> {
+  $$GrantsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ListingsTable _listingIdTable(_$Database db) =>
+      db.listings.createAlias('grants__listing_id__listings__id');
+
+  $$ListingsTableProcessedTableManager get listingId {
+    final $_column = $_itemColumn<String>('listing_id')!;
+
+    final manager = $$ListingsTableTableManager(
+      $_db,
+      $_db.listings,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_listingIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $AccountsTable _accountIdTable(_$Database db) =>
+      db.accounts.createAlias('grants__account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GrantsTableFilterComposer extends Composer<_$Database, $GrantsTable> {
+  $$GrantsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ListingsTableFilterComposer get listingId {
+    final $$ListingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listingId,
+      referencedTable: $db.listings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ListingsTableFilterComposer(
+            $db: $db,
+            $table: $db.listings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableFilterComposer get accountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GrantsTableOrderingComposer extends Composer<_$Database, $GrantsTable> {
+  $$GrantsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ListingsTableOrderingComposer get listingId {
+    final $$ListingsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listingId,
+      referencedTable: $db.listings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ListingsTableOrderingComposer(
+            $db: $db,
+            $table: $db.listings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableOrderingComposer get accountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GrantsTableAnnotationComposer
+    extends Composer<_$Database, $GrantsTable> {
+  $$GrantsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ListingsTableAnnotationComposer get listingId {
+    final $$ListingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listingId,
+      referencedTable: $db.listings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ListingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.listings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableAnnotationComposer get accountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GrantsTableTableManager
+    extends
+        RootTableManager<
+          _$Database,
+          $GrantsTable,
+          Grant,
+          $$GrantsTableFilterComposer,
+          $$GrantsTableOrderingComposer,
+          $$GrantsTableAnnotationComposer,
+          $$GrantsTableCreateCompanionBuilder,
+          $$GrantsTableUpdateCompanionBuilder,
+          (Grant, $$GrantsTableReferences),
+          Grant,
+          PrefetchHooks Function({bool listingId, bool accountId})
+        > {
+  $$GrantsTableTableManager(_$Database db, $GrantsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GrantsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GrantsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GrantsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> listingId = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GrantsCompanion(
+                listingId: listingId,
+                accountId: accountId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String listingId,
+                required String accountId,
+                Value<int> rowid = const Value.absent(),
+              }) => GrantsCompanion.insert(
+                listingId: listingId,
+                accountId: accountId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GrantsTable, Grant>(table),
+                  $$GrantsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({listingId = false, accountId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (listingId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.listingId,
+                        referencedTable: $$GrantsTableReferences
+                            ._listingIdTable(db),
+                        referencedColumn: $$GrantsTableReferences
+                            ._listingIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (accountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.accountId,
+                        referencedTable: $$GrantsTableReferences
+                            ._accountIdTable(db),
+                        referencedColumn: $$GrantsTableReferences
+                            ._accountIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GrantsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Database,
+      $GrantsTable,
+      Grant,
+      $$GrantsTableFilterComposer,
+      $$GrantsTableOrderingComposer,
+      $$GrantsTableAnnotationComposer,
+      $$GrantsTableCreateCompanionBuilder,
+      $$GrantsTableUpdateCompanionBuilder,
+      (Grant, $$GrantsTableReferences),
+      Grant,
+      PrefetchHooks Function({bool listingId, bool accountId})
+    >;
+typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
+  required String accountId,
+  Value<String> preferences,
+  Value<bool> saveApps,
+  Value<List<String>> apps,
+  Value<int> rowid,
+});
+typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
+  Value<String> accountId,
+  Value<String> preferences,
+  Value<bool> saveApps,
+  Value<List<String>> apps,
+  Value<int> rowid,
+});
+
+final class $$ProfilesTableReferences
+    extends BaseReferences<_$Database, $ProfilesTable, Profile> {
+  $$ProfilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $AccountsTable _accountIdTable(_$Database db) =>
+      db.accounts.createAlias('profiles__account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProfilesTableFilterComposer
+    extends Composer<_$Database, $ProfilesTable> {
+  $$ProfilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get preferences => $composableBuilder(
+    column: $table.preferences,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get saveApps => $composableBuilder(
+    column: $table.saveApps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String> get apps =>
+      $composableBuilder(
+        column: $table.apps,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$AccountsTableFilterComposer get accountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfilesTableOrderingComposer
+    extends Composer<_$Database, $ProfilesTable> {
+  $$ProfilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get preferences => $composableBuilder(
+    column: $table.preferences,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get saveApps => $composableBuilder(
+    column: $table.saveApps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get apps => $composableBuilder(
+    column: $table.apps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AccountsTableOrderingComposer get accountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfilesTableAnnotationComposer
+    extends Composer<_$Database, $ProfilesTable> {
+  $$ProfilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get preferences => $composableBuilder(
+    column: $table.preferences,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get saveApps =>
+      $composableBuilder(column: $table.saveApps, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get apps =>
+      $composableBuilder(column: $table.apps, builder: (column) => column);
+
+  $$AccountsTableAnnotationComposer get accountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfilesTableTableManager
+    extends
+        RootTableManager<
+          _$Database,
+          $ProfilesTable,
+          Profile,
+          $$ProfilesTableFilterComposer,
+          $$ProfilesTableOrderingComposer,
+          $$ProfilesTableAnnotationComposer,
+          $$ProfilesTableCreateCompanionBuilder,
+          $$ProfilesTableUpdateCompanionBuilder,
+          (Profile, $$ProfilesTableReferences),
+          Profile,
+          PrefetchHooks Function({bool accountId})
+        > {
+  $$ProfilesTableTableManager(_$Database db, $ProfilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProfilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProfilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProfilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<String> preferences = const Value.absent(),
+                Value<bool> saveApps = const Value.absent(),
+                Value<List<String>> apps = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProfilesCompanion(
+                accountId: accountId,
+                preferences: preferences,
+                saveApps: saveApps,
+                apps: apps,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                Value<String> preferences = const Value.absent(),
+                Value<bool> saveApps = const Value.absent(),
+                Value<List<String>> apps = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProfilesCompanion.insert(
+                accountId: accountId,
+                preferences: preferences,
+                saveApps: saveApps,
+                apps: apps,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProfilesTable, Profile>(table),
+                  $$ProfilesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({accountId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (accountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.accountId,
+                        referencedTable: $$ProfilesTableReferences
+                            ._accountIdTable(db),
+                        referencedColumn: $$ProfilesTableReferences
+                            ._accountIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProfilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Database,
+      $ProfilesTable,
+      Profile,
+      $$ProfilesTableFilterComposer,
+      $$ProfilesTableOrderingComposer,
+      $$ProfilesTableAnnotationComposer,
+      $$ProfilesTableCreateCompanionBuilder,
+      $$ProfilesTableUpdateCompanionBuilder,
+      (Profile, $$ProfilesTableReferences),
+      Profile,
+      PrefetchHooks Function({bool accountId})
+    >;
 
 class $DatabaseManager {
   final _$Database _db;
@@ -8518,4 +11203,10 @@ class $DatabaseManager {
       $$ReleasesTableTableManager(_db, _db.releases);
   $$ReleaseFilesTableTableManager get releaseFiles =>
       $$ReleaseFilesTableTableManager(_db, _db.releaseFiles);
+  $$ReportsTableTableManager get reports =>
+      $$ReportsTableTableManager(_db, _db.reports);
+  $$GrantsTableTableManager get grants =>
+      $$GrantsTableTableManager(_db, _db.grants);
+  $$ProfilesTableTableManager get profiles =>
+      $$ProfilesTableTableManager(_db, _db.profiles);
 }

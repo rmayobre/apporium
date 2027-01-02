@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 
 import 'fake_provider.dart';
+import 'openapi.dart';
 
 /// A clock that only moves when a test moves it (spec 011).
 class TestClock {
@@ -83,6 +84,22 @@ class Harness {
       request.body = jsonEncode(body);
     }
     final response = await http.Response.fromStream(await request.send());
+    final asked = request.url.path;
+    if (asked.startsWith('/api/')) {
+      OpenApi.instance.check(
+        method,
+        asked,
+        response.statusCode,
+        response.headers['content-type'] ?? '',
+        // A file is not text, and has no schema to check.
+        response.headers['content-type']?.startsWith('application/json') ??
+                false
+            ? response.body
+            : response.bodyBytes.isEmpty
+            ? ''
+            : 'bytes',
+      );
+    }
     return Reply(response);
   }
 

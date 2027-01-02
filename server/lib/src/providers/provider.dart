@@ -28,7 +28,14 @@ typedef RepositoryInfo = ({
 
 /// A file attached to a release. [stamp] changes when the file is replaced,
 /// as far as the provider tells.
-typedef ProviderAsset = ({String name, String url, String stamp});
+typedef ProviderAsset = ({
+  String name,
+  String url,
+
+  /// Where anyone can download it from a public repository.
+  String publicUrl,
+  String stamp,
+});
 
 typedef ProviderRelease = ({
   String tag,
@@ -60,6 +67,9 @@ abstract class GitProvider {
 
   /// An address for a file in the repository, for clients to load.
   String fileUrl(String path, String file);
+
+  /// The content of a release file at [address].
+  Future<http.StreamedResponse> open(String address);
 
   /// Saves a release file to [target], at most [limit] bytes.
   Future<void> download(ProviderAsset asset, File target, {required int limit});
@@ -274,13 +284,9 @@ abstract class RestProvider extends GitProvider {
   }
 
   @override
-  Future<void> download(
-    ProviderAsset asset,
-    File target, {
-    required int limit,
-  }) async {
+  Future<http.StreamedResponse> open(String address) async {
     // The token goes along only if the file is on the provider itself.
-    final url = Uri.parse(asset.url);
+    final url = Uri.parse(address);
     final response = await transport.send(
       url,
       trusted: api.host == url.host ? api : web,
@@ -293,6 +299,13 @@ abstract class RestProvider extends GitProvider {
         'The file could not be downloaded (error ${response.statusCode}).',
       );
     }
-    await transport.save(response, target, limit: limit);
+    return response;
   }
+
+  @override
+  Future<void> download(
+    ProviderAsset asset,
+    File target, {
+    required int limit,
+  }) async => transport.save(await open(asset.url), target, limit: limit);
 }

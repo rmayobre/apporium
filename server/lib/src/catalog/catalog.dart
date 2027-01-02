@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -28,6 +29,8 @@ const builtInProviders = [
   (id: 'gitlab', kind: ProviderKind.gitlab, url: 'https://gitlab.com'),
   (id: 'codeberg', kind: ProviderKind.forgejo, url: 'https://codeberg.org'),
 ];
+
+typedef Change = ({String listingId, bool private});
 
 /// Which repositories the server lists (spec 004).
 enum Sources { public, private, both }
@@ -70,6 +73,23 @@ class Catalog {
 
   /// Null if the server was started without a key for tokens.
   final SecretBox? _secrets;
+
+  final _changes = StreamController<Change>.broadcast();
+
+  /// An event for each listing that changed, for clients that are open.
+  Stream<Change> get changes => _changes.stream;
+
+  Future<void> close() => _changes.close();
+
+  /// Tells open clients. [private] is looked up unless the listing is gone.
+  Future<void> changed(String listingId, {bool? private}) async {
+    if (_changes.isClosed) return;
+    final hidden =
+        private ?? (await repositoryOf(await listing(listingId))).private;
+    if (!_changes.isClosed) {
+      _changes.add((listingId: listingId, private: hidden));
+    }
+  }
 
   int get _now => _clock().millisecondsSinceEpoch;
 
@@ -118,6 +138,26 @@ class Catalog {
         .insertReturning(
           ProvidersCompanion.insert(id: _id(), kind: kind.name, url: '$url'),
         );
+  }
+
+  Future<void> removeProvider(String id) async {
+    if (builtInProviders.any((p) => p.id == id)) {
+      throw _refused('provider-built-in', 'That provider is built in.', 409);
+    }
+    final used = await (_db.select(
+      _db.repositories,
+    )..where((r) => r.providerId.equals(id))).get();
+    if (used.isNotEmpty) {
+      throw _refused(
+        'provider-in-use',
+        'Apps are listed from that provider.',
+        409,
+      );
+    }
+    final removed = await (_db.delete(
+      _db.providers,
+    )..where((p) => p.id.equals(id))).go();
+    if (removed == 0) throw _refused('not-found', 'No such provider.', 404);
   }
 
   /// Saves or, with null, removes a provider's token.
@@ -238,9 +278,18 @@ class Catalog {
             ..orderBy([(s) => OrderingTerm.asc(s.createdAt)]))
           .get();
 
-  Future<List<Listing>> approve(String suggestionId) async {
+  Future<List<Suggestion>> suggestionsBy(String accountId) =>
+      (_db.select(_db.suggestions)
+            ..where((s) => s.accountId.equals(accountId))
+            ..orderBy([(s) => OrderingTerm.asc(s.createdAt)]))
+          .get();
+
+  Future<List<Listing>> approve(
+    String suggestionId, {
+    bool allowPrivate = true,
+  }) async {
     final suggestion = await _suggestion(suggestionId);
-    final added = await add(suggestion.url);
+    final added = await add(suggestion.url, allowPrivate: allowPrivate);
     await _answer(suggestionId, 'approved');
     return added;
   }
@@ -322,11 +371,28 @@ class Catalog {
 
   /// Lists what the repository at [address] releases: one listing for each app
   /// ID among its APKs, or a web app if it has a live address.
-  Future<List<Listing>> add(String address, {String? liveUrl}) async {
+  /// [allowPrivate] is off for curators, who must not reach into what the
+  /// admin's token can read (spec 004).
+  Future<List<Listing>> add(
+    String address, {
+    String? liveUrl,
+    bool allowPrivate = true,
+  }) async {
     final found = await _locate(address);
     final provider = _adapter(found.provider);
     try {
-      return await _add(found.provider, provider, found.path, liveUrl);
+      if (!allowPrivate && (await provider.repository(found.path)).private) {
+        throw _refused(
+          'provider-failed',
+          'Not found on ${Uri.parse(found.provider.url).host}.',
+          502,
+        );
+      }
+      final added = await _add(found.provider, provider, found.path, liveUrl);
+      for (final listing in added) {
+        await changed(listing.id);
+      }
+      return added;
     } on ProviderException catch (error) {
       throw _refused('provider-failed', error.message, 502);
     } on ApkException catch (error) {
@@ -475,7 +541,7 @@ class Catalog {
   }
 
   Future<void> edit(String listingId, Details details) async {
-    final listing = await _listing(listingId);
+    final listing = await this.listing(listingId);
     final liveUrl = _liveUrl(details.liveUrl);
     final edited = {
       ...listing.edited,
@@ -501,11 +567,12 @@ class Catalog {
         edited: Value(edited.toList()),
       ),
     );
+    await changed(listingId);
   }
 
   /// A curator's rule for which files to take, or null for all APKs.
   Future<void> setFilePattern(String listingId, String? pattern) async {
-    final listing = await _listing(listingId);
+    final listing = await this.listing(listingId);
     await (_db.update(
       _db.listings,
     )..where((l) => l.id.equals(listingId))).write(
@@ -520,7 +587,8 @@ class Catalog {
   }
 
   Future<void> remove(String listingId) async {
-    final listing = await _listing(listingId);
+    final listing = await this.listing(listingId);
+    final private = (await repositoryOf(listing)).private;
     await (_db.delete(_db.listings)..where((l) => l.id.equals(listingId))).go();
     final others = await (_db.select(
       _db.listings,
@@ -530,12 +598,13 @@ class Catalog {
         _db.repositories,
       )..where((r) => r.id.equals(listing.repositoryId))).go();
     }
+    await changed(listingId, private: private);
   }
 
   /// A curator lets a held release through. Its signing key is trusted from
   /// then on.
   Future<void> releaseHeld(String listingId, String tag) async {
-    final listing = await _listing(listingId);
+    final listing = await this.listing(listingId);
     final files = await filesOf(listingId, tag);
     final release =
         await (_db.select(_db.releases)
@@ -563,13 +632,43 @@ class Catalog {
             ..where((r) => r.listingId.equals(listingId) & r.tag.equals(tag)))
           .write(const ReleasesCompanion(heldFor: Value([])));
     });
+    await changed(listingId);
   }
 
-  Future<Listing> _listing(String id) async =>
+  Future<Listing> listing(String id) async =>
       await (_db.select(
         _db.listings,
       )..where((l) => l.id.equals(id))).getSingleOrNull() ??
       (throw _refused('not-found', 'No such listing.', 404));
+
+  /// Every release that waits for a curator.
+  Future<List<({Listing listing, Release release})>> held() async {
+    final names = {for (final l in await listings()) l.id: l};
+    final releases = await (_db.select(
+      _db.releases,
+    )..orderBy([(r) => OrderingTerm.desc(r.publishedAt)])).get();
+    return [
+      for (final r in releases)
+        if (r.heldFor.isNotEmpty) (listing: names[r.listingId]!, release: r),
+    ];
+  }
+
+  /// The content of a release file, fetched with the provider token.
+  Future<({int? length, Stream<List<int>> content})> fetch(
+    Listing listing,
+    ReleaseFile file,
+  ) async {
+    final repository = await repositoryOf(listing);
+    final row = await (_db.select(
+      _db.providers,
+    )..where((p) => p.id.equals(repository.providerId))).getSingle();
+    try {
+      final response = await _adapter(row).open(file.url);
+      return (length: response.contentLength, content: response.stream);
+    } on ProviderException catch (error) {
+      throw _refused('provider-failed', error.message, 502);
+    }
+  }
 
   // Checking for releases.
 
@@ -751,7 +850,11 @@ class Catalog {
                   f.name.equals(file.name),
             ))
             .write(
-              ReleaseFilesCompanion(stamp: Value(stamp), url: Value(asset.url)),
+              ReleaseFilesCompanion(
+                stamp: Value(stamp),
+                url: Value(asset.url),
+                publicUrl: Value(asset.publicUrl),
+              ),
             );
       } else {
         changed = true;
@@ -862,7 +965,7 @@ class Catalog {
     ProviderRelease release,
     List<_Looked> files,
   ) async {
-    final current = await _listing(listing.id);
+    final current = await this.listing(listing.id);
     // A stable release follows the last stable one. A pre-release follows
     // whatever was published last.
     final published = (await releasesOf(listing.id)).where(
@@ -902,7 +1005,19 @@ class Catalog {
     ProviderRelease release,
     List<_Looked> files,
     List<String> heldFor,
-  ) => _db.transaction(() async {
+  ) async {
+    await _db.transaction(() async {
+      await _write(listing, release, files, heldFor);
+    });
+    await changed(listing.id);
+  }
+
+  Future<void> _write(
+    Listing listing,
+    ProviderRelease release,
+    List<_Looked> files,
+    List<String> heldFor,
+  ) async {
     await _db
         .into(_db.releases)
         .insertOnConflictUpdate(
@@ -929,6 +1044,7 @@ class Catalog {
               tag: release.tag,
               name: f.asset.name,
               url: f.asset.url,
+              publicUrl: Value(f.asset.publicUrl),
               stamp: f.stamp,
               sha256: f.apk.sha256,
               size: f.apk.size,
@@ -945,5 +1061,5 @@ class Catalog {
     if (heldFor.isNotEmpty) {
       _log('Held ${listing.name} ${release.tag}: ${heldFor.join(' ')}');
     }
-  });
+  }
 }

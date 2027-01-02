@@ -1,0 +1,1445 @@
+openapi: "3.1.0"
+info:
+  title: "Apporium API"
+  version: "0.1.0"
+  license:
+    name: "AGPL-3.0"
+    identifier: "AGPL-3.0-only"
+paths:
+  /api/v1/server:
+    get:
+      summary: "The version of the server and whether sign-ups are open."
+      security: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Server"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/accounts:
+    post:
+      summary: "Sign up."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["username", "password"]
+              properties:
+                username:
+                  type: "string"
+                password:
+                  type: "string"
+                invite:
+                  type: "string"
+      responses:
+        "201":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/SignedIn"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/sessions:
+    post:
+      summary: "Sign in."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["username", "password"]
+              properties:
+                username:
+                  type: "string"
+                password:
+                  type: "string"
+      responses:
+        "201":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/SignedIn"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    get:
+      summary: "Your signed-in sessions."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/Session"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/sessions/{id}:
+    delete:
+      summary: "End a session."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/account:
+    get:
+      summary: "Your account."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Account"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    delete:
+      summary: "Delete your account and what it saved."
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["password"]
+              properties:
+                password:
+                  type: "string"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/account/password:
+    put:
+      summary: "Change your password."
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["current", "new"]
+              properties:
+                current:
+                  type: "string"
+                new:
+                  type: "string"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/account/preferences:
+    get:
+      summary: "What you saved."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Preferences"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    put:
+      summary: "Save preferences. Turning saveApps off forgets the app list."
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/Preferences"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/account/apps:
+    get:
+      summary: "Package names of the apps you installed."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/InstalledApps"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    put:
+      summary: "Replace the list of installed apps."
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/InstalledApps"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/apps:
+    get:
+      summary: "The catalog. Each app has its newest stable release and any pre-release after it."
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/App"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/apps/{id}:
+    get:
+      summary: "An app with all its published releases."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/App"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/apps/{id}/download:
+    get:
+      summary: "A file of a private app."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "tag"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+        - name: "file"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/vnd.android.package-archive":
+              schema:
+                type: "string"
+                format: "binary"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/apps/{id}/reports:
+    post:
+      summary: "Report an app as unsafe."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["reason"]
+              properties:
+                reason:
+                  type: "string"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/suggestions:
+    get:
+      summary: "Your suggestions."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/Suggestion"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    post:
+      summary: "Suggest a repository."
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["url"]
+              properties:
+                url:
+                  type: "string"
+      responses:
+        "201":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Suggestion"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/events:
+    get:
+      summary: "Server-sent events. Each app-changed event has data {\"id\": \"...\"}."
+      security:
+        - {}
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "text/event-stream":
+              schema:
+                type: "string"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/suggestions:
+    get:
+      summary: "Suggestions waiting for an answer."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/Suggestion"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/suggestions/{id}/approve:
+    post:
+      summary: "List what a suggested repository releases."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "201":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/ManagedApp"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/suggestions/{id}/reject:
+    post:
+      summary: "Refuse a suggestion."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/apps:
+    get:
+      summary: "Listings and how their last check went."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/ManagedApp"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    post:
+      summary: "List a repository."
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["url"]
+              properties:
+                url:
+                  type: "string"
+                webUrl:
+                  type: "string"
+      responses:
+        "201":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/ManagedApp"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/apps/{id}:
+    patch:
+      summary: "Change details. They stay when the repository changes."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: []
+              properties:
+                name:
+                  type: "string"
+                summary:
+                  type: "string"
+                description:
+                  type: "string"
+                category:
+                  type: "string"
+                iconUrl:
+                  type: "string"
+                screenshots:
+                  type: "array"
+                  items:
+                    type: "string"
+                webUrl:
+                  type: "string"
+                filePattern:
+                  type: ["string", "null"]
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    delete:
+      summary: "Remove a listing."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/apps/{id}/check:
+    post:
+      summary: "Check for releases now."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ManagedApp"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/apps/{id}/unsafe:
+    put:
+      summary: "Mark an app unsafe."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["reason"]
+              properties:
+                reason:
+                  type: "string"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    delete:
+      summary: "Remove the mark."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/held:
+    get:
+      summary: "Releases waiting for a curator."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/HeldRelease"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/apps/{id}/release-held:
+    post:
+      summary: "Publish a held release and trust its key."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["tag"]
+              properties:
+                tag:
+                  type: "string"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/reports:
+    get:
+      summary: "Reports from people."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/Report"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/manage/reports/{id}:
+    delete:
+      summary: "Close a report."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/accounts:
+    get:
+      summary: "Every account."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/Account"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/accounts/{id}/role:
+    put:
+      summary: "Make someone a curator or a member."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["role"]
+              properties:
+                role:
+                  type: "string"
+                  enum: ["admin", "curator", "member"]
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/accounts/{id}/password:
+    put:
+      summary: "Reset a password."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["password"]
+              properties:
+                password:
+                  type: "string"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/settings:
+    get:
+      summary: "Server settings."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Settings"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    put:
+      summary: "Change server settings."
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: []
+              properties:
+                signUps:
+                  type: "string"
+                  enum: ["open", "inviteOnly"]
+                sources:
+                  type: "string"
+                  enum: ["public", "private", "both"]
+                checkMinutes:
+                  type: "integer"
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Settings"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/invites:
+    post:
+      summary: "A one-time invite code."
+      security:
+        - session: []
+      responses:
+        "201":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Invite"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/providers:
+    get:
+      summary: "Git providers."
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/Provider"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    post:
+      summary: "Add a privately run provider."
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["kind", "url"]
+              properties:
+                kind:
+                  type: "string"
+                  enum: ["github", "gitlab", "gitea", "forgejo"]
+                url:
+                  type: "string"
+      responses:
+        "201":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Provider"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/providers/{id}:
+    delete:
+      summary: "Remove a provider nothing is listed from."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/providers/{id}/token:
+    put:
+      summary: "Save a token. It is never shown again."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["token"]
+              properties:
+                token:
+                  type: "string"
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    delete:
+      summary: "Remove a token."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/apps/{id}/access:
+    get:
+      summary: "Accounts that may see a private app."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "200":
+          description: "Success."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Access"
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /api/v1/admin/apps/{id}/access/{account}:
+    put:
+      summary: "Give an account access."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "account"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    delete:
+      summary: "Take access away."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "account"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - session: []
+      responses:
+        "204":
+          description: "Success."
+        default:
+          description: "An error."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+components:
+  securitySchemes:
+    session:
+      type: "http"
+      scheme: "bearer"
+  schemas:
+    Error:
+      type: "object"
+      additionalProperties: false
+      required: ["code", "message"]
+      properties:
+        code:
+          type: "string"
+        message:
+          type: "string"
+    Server:
+      type: "object"
+      additionalProperties: false
+      required: ["version", "apiVersions", "signUps"]
+      properties:
+        version:
+          type: "string"
+        apiVersions:
+          type: "array"
+          items:
+            type: "string"
+        signUps:
+          type: "string"
+          enum: ["open", "inviteOnly"]
+    Account:
+      type: "object"
+      additionalProperties: false
+      required: ["id", "username", "role", "createdAt"]
+      properties:
+        id:
+          type: "string"
+        username:
+          type: "string"
+        role:
+          type: "string"
+          enum: ["admin", "curator", "member"]
+        createdAt:
+          type: "string"
+    SignedIn:
+      type: "object"
+      additionalProperties: false
+      required: ["token", "account"]
+      properties:
+        token:
+          type: "string"
+        account:
+          "$ref": "#/components/schemas/Account"
+    Session:
+      type: "object"
+      additionalProperties: false
+      required: ["id", "client", "createdAt", "lastUsedAt", "current"]
+      properties:
+        id:
+          type: "string"
+        client:
+          type: "string"
+        createdAt:
+          type: "string"
+        lastUsedAt:
+          type: "string"
+        current:
+          type: "boolean"
+    Preferences:
+      type: "object"
+      additionalProperties: false
+      required: ["preferences", "saveApps"]
+      properties:
+        preferences:
+          type: "object"
+        saveApps:
+          type: "boolean"
+    InstalledApps:
+      type: "object"
+      additionalProperties: false
+      required: ["apps"]
+      properties:
+        apps:
+          type: "array"
+          items:
+            type: "string"
+    Settings:
+      type: "object"
+      additionalProperties: false
+      required: ["signUps", "sources", "checkMinutes"]
+      properties:
+        signUps:
+          type: "string"
+          enum: ["open", "inviteOnly"]
+        sources:
+          type: "string"
+          enum: ["public", "private", "both"]
+        checkMinutes:
+          type: "integer"
+    Invite:
+      type: "object"
+      additionalProperties: false
+      required: ["code", "expiresAt"]
+      properties:
+        code:
+          type: "string"
+        expiresAt:
+          type: "string"
+    AppFile:
+      type: "object"
+      additionalProperties: false
+      required: ["name", "url", "sha256", "size", "versionCode", "versionName", "minSdk", "targetSdk", "abis", "permissions", "certificates"]
+      properties:
+        name:
+          type: "string"
+        url:
+          type: ["string", "null"]
+        sha256:
+          type: "string"
+        size:
+          type: "integer"
+        versionCode:
+          type: "integer"
+        versionName:
+          type: "string"
+        minSdk:
+          type: "integer"
+        targetSdk:
+          type: "integer"
+        abis:
+          type: "array"
+          items:
+            type: "string"
+        permissions:
+          type: "array"
+          items:
+            type: "string"
+        certificates:
+          type: "array"
+          items:
+            type: "string"
+    Release:
+      type: "object"
+      additionalProperties: false
+      required: ["tag", "name", "notes", "prerelease", "publishedAt", "files"]
+      properties:
+        tag:
+          type: "string"
+        name:
+          type: "string"
+        notes:
+          type: "string"
+        prerelease:
+          type: "boolean"
+        publishedAt:
+          type: "string"
+        files:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/AppFile"
+    Unsafe:
+      type: "object"
+      additionalProperties: false
+      required: ["reason", "since"]
+      properties:
+        reason:
+          type: "string"
+        since:
+          type: "string"
+    App:
+      type: "object"
+      additionalProperties: false
+      required: ["id", "appId", "name", "summary", "description", "category", "iconUrl", "screenshots", "webUrl", "repositoryUrl", "private", "unsafe", "releases"]
+      properties:
+        id:
+          type: "string"
+        appId:
+          type: ["string", "null"]
+        name:
+          type: "string"
+        summary:
+          type: "string"
+        description:
+          type: "string"
+        category:
+          type: "string"
+        iconUrl:
+          type: ["string", "null"]
+        screenshots:
+          type: "array"
+          items:
+            type: "string"
+        webUrl:
+          type: ["string", "null"]
+        repositoryUrl:
+          type: "string"
+        private:
+          type: "boolean"
+        unsafe:
+          anyOf:
+            - "$ref": "#/components/schemas/Unsafe"
+            - type: "null"
+        releases:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Release"
+    Suggestion:
+      type: "object"
+      additionalProperties: false
+      required: ["id", "url", "status", "createdAt"]
+      properties:
+        id:
+          type: "string"
+        url:
+          type: "string"
+        status:
+          type: "string"
+          enum: ["pending", "approved", "rejected"]
+        createdAt:
+          type: "string"
+    ManagedApp:
+      type: "object"
+      additionalProperties: false
+      required: ["id", "appId", "name", "private", "filePattern", "unsafeReason", "lastCheckedAt", "lastError", "held"]
+      properties:
+        id:
+          type: "string"
+        appId:
+          type: ["string", "null"]
+        name:
+          type: "string"
+        private:
+          type: "boolean"
+        filePattern:
+          type: ["string", "null"]
+        unsafeReason:
+          type: ["string", "null"]
+        lastCheckedAt:
+          type: ["string", "null"]
+        lastError:
+          type: ["string", "null"]
+        held:
+          type: "integer"
+    HeldRelease:
+      type: "object"
+      additionalProperties: false
+      required: ["listingId", "appName", "tag", "reasons", "publishedAt"]
+      properties:
+        listingId:
+          type: "string"
+        appName:
+          type: "string"
+        tag:
+          type: "string"
+        reasons:
+          type: "array"
+          items:
+            type: "string"
+        publishedAt:
+          type: "string"
+    Report:
+      type: "object"
+      additionalProperties: false
+      required: ["id", "listingId", "appName", "username", "reason", "createdAt"]
+      properties:
+        id:
+          type: "string"
+        listingId:
+          type: "string"
+        appName:
+          type: "string"
+        username:
+          type: "string"
+        reason:
+          type: "string"
+        createdAt:
+          type: "string"
+    Provider:
+      type: "object"
+      additionalProperties: false
+      required: ["id", "kind", "url", "hasToken", "builtIn"]
+      properties:
+        id:
+          type: "string"
+        kind:
+          type: "string"
+          enum: ["github", "gitlab", "gitea", "forgejo"]
+        url:
+          type: "string"
+        hasToken:
+          type: "boolean"
+        builtIn:
+          type: "boolean"
+    Access:
+      type: "object"
+      additionalProperties: false
+      required: ["accounts"]
+      properties:
+        accounts:
+          type: "array"
+          items:
+            type: "string"
