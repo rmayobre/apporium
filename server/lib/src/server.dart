@@ -20,6 +20,7 @@ import 'passwords.dart';
 import 'providers/provider.dart';
 import 'secrets.dart';
 import 'setup.dart';
+import 'web.dart';
 
 /// A running Apporium server.
 class ApporiumServer {
@@ -102,13 +103,16 @@ class ApporiumServer {
       publicUrl: config.url,
       trustProxy: config.trustProxy,
     );
+    final web = webHandler(config.webDir);
     final handler = const Pipeline()
         .addMiddleware(allowOtherOrigins())
         .addMiddleware(_answerErrors(write))
         .addHandler(
-          (request) => request.url.path == 'setup'
-              ? setup.handle(request)
-              : api(request),
+          (request) => switch (request.url) {
+            Uri(path: 'setup') => setup.handle(request),
+            Uri(pathSegments: ['api', ...]) => api(request),
+            _ => web?.call(request) ?? api(request),
+          },
         );
     final listening = await io.serve(
       handler,

@@ -30,15 +30,19 @@ class Harness {
   /// Stands in for the providers. Tests never call real ones (spec 011).
   FakeProvider provider = FakeProvider();
   String? secretKey;
+  String? webDir;
 
   static Future<Harness> start({
     bool trustProxy = false,
     String? secretKey,
+    String? webDir,
   }) async {
     final harness = Harness._(
       Directory.systemTemp.createTempSync('apporium-test-'),
       TestClock(),
-    )..secretKey = secretKey;
+    )
+      ..secretKey = secretKey
+      ..webDir = webDir;
     await harness.boot(trustProxy: trustProxy);
     addTearDown(() async {
       await harness.server.close();
@@ -55,6 +59,7 @@ class Harness {
         port: 0,
         trustProxy: trustProxy,
         secretKey: secretKey,
+        webDir: webDir,
       ),
       clock: clock.call,
       random: Random(1),

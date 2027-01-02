@@ -9,6 +9,7 @@ final class Config {
     this.port = 8080,
     this.trustProxy = false,
     this.secretKey,
+    this.webDir,
   });
 
   factory Config.fromEnvironment(Map<String, String> environment) {
@@ -37,6 +38,7 @@ final class Config {
       port: port,
       trustProxy: environment['APPORIUM_TRUST_PROXY'] == 'true',
       secretKey: secretKey == null || secretKey.isEmpty ? null : secretKey,
+      webDir: environment['APPORIUM_WEB_DIR'],
     );
   }
 
@@ -54,4 +56,7 @@ final class Config {
 
   /// Encrypts provider tokens. Without it, no token can be saved.
   final String? secretKey;
+
+  /// The folder with the built web client, if the server has one.
+  final String? webDir;
 }
