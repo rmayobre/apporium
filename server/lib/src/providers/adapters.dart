@@ -69,6 +69,7 @@ final class GitHubProvider extends RestProvider {
                     url: _string(
                       token == null ? a['browser_download_url'] : a['url'],
                     ),
+                    publicUrl: _string(a['browser_download_url']),
                     stamp: '${a['id']} ${a['size']} ${a['updated_at']}',
                   ),
               ],
@@ -139,6 +140,7 @@ final class GitLabProvider extends RestProvider {
                   (
                     name: _fileName(a),
                     url: _string(a['direct_asset_url'] ?? a['url']),
+                    publicUrl: _string(a['direct_asset_url'] ?? a['url']),
                     stamp: '${a['id']} ${a['url']}',
                   ),
               ],
@@ -229,6 +231,7 @@ final class GiteaProvider extends RestProvider {
                   (
                     name: _string(a['name']),
                     url: _string(a['browser_download_url']),
+                    publicUrl: _string(a['browser_download_url']),
                     stamp:
                         '${a['id']} ${a['uuid']} ${a['size']} '
                         '${a['created_at']}',

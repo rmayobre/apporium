@@ -12,6 +12,7 @@ import 'accounts.dart';
 import 'api.dart';
 import 'backups.dart';
 import 'catalog/catalog.dart';
+import 'catalog/community.dart';
 import 'config.dart';
 import 'database.dart';
 import 'http.dart';
@@ -94,8 +95,15 @@ class ApporiumServer {
     await catalog.addBuiltInProviders();
 
     final setup = Setup(accounts, now, chance);
-    final api = apiHandler(accounts, trustProxy: config.trustProxy);
+    final api = apiHandler(
+      accounts,
+      catalog,
+      Community(db, catalog, now, chance),
+      publicUrl: config.url,
+      trustProxy: config.trustProxy,
+    );
     final handler = const Pipeline()
+        .addMiddleware(allowOtherOrigins())
         .addMiddleware(_answerErrors(write))
         .addHandler(
           (request) => request.url.path == 'setup'
@@ -135,6 +143,7 @@ class ApporiumServer {
     }
     await _http.close(force: true);
     _client.close();
+    await catalog.close();
     await _db.close();
   }
 }

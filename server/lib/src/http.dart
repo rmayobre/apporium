@@ -7,7 +7,7 @@ import 'accounts.dart';
 
 const _maximumBody = 16 * 1024;
 
-const _badRequest = Refused(400, 'bad-request', 'The request was not valid.');
+const badRequest = Refused(400, 'bad-request', 'The request was not valid.');
 
 Response json(Object? body, {int status = 200}) => Response(
   status,
@@ -18,35 +18,38 @@ Response json(Object? body, {int status = 200}) => Response(
   },
 );
 
-Future<String> readText(Request request) async {
+Future<String> readText(Request request, {int limit = _maximumBody}) async {
   final bytes = <int>[];
   await for (final chunk in request.read()) {
     bytes.addAll(chunk);
-    if (bytes.length > _maximumBody) {
+    if (bytes.length > limit) {
       throw const Refused(413, 'too-large', 'The request is too large.');
     }
   }
   try {
     return utf8.decode(bytes);
   } on FormatException {
-    throw _badRequest;
+    throw badRequest;
   }
 }
 
-Future<Map<String, Object?>> readJson(Request request) async {
+Future<Map<String, Object?>> readJson(
+  Request request, {
+  int limit = _maximumBody,
+}) async {
   try {
-    final body = jsonDecode(await readText(request));
+    final body = jsonDecode(await readText(request, limit: limit));
     if (body is Map<String, Object?>) return body;
   } on FormatException {
     // Refused below.
   }
-  throw _badRequest;
+  throw badRequest;
 }
 
 /// The text in [body] under [name], which must be there.
 String field(Map<String, Object?> body, String name) => switch (body[name]) {
   final String value => value,
-  _ => throw _badRequest,
+  _ => throw badRequest,
 };
 
 /// The address asking. Behind a trusted proxy, it is the last one the proxy

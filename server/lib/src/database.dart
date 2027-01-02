@@ -129,6 +129,10 @@ class Listings extends Table {
   TextColumn get edited => text().map(const StringList())();
   IntColumn get createdAt => integer()();
 
+  /// Why a curator marked it unsafe, and when. Null while it is not.
+  TextColumn get unsafeReason => text().nullable()();
+  IntColumn get unsafeSince => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -154,7 +158,12 @@ class ReleaseFiles extends Table {
   TextColumn get listingId => text()();
   TextColumn get tag => text()();
   TextColumn get name => text()();
+
+  /// Where the server fetches it, which may need the provider token.
   TextColumn get url => text()();
+
+  /// Where clients fetch it from a public repository.
+  TextColumn get publicUrl => text().withDefault(const Constant(''))();
   TextColumn get stamp => text()();
   TextColumn get sha256 => text()();
   IntColumn get size => integer()();
@@ -176,6 +185,49 @@ class ReleaseFiles extends Table {
   ];
 }
 
+/// A person's report that an app is unsafe.
+class Reports extends Table {
+  TextColumn get id => text()();
+  TextColumn get listingId =>
+      text().references(Listings, #id, onDelete: KeyAction.cascade)();
+  TextColumn get accountId =>
+      text().references(Accounts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get reason => text()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {listingId, accountId},
+  ];
+}
+
+/// Which accounts may see a private app.
+class Grants extends Table {
+  TextColumn get listingId =>
+      text().references(Listings, #id, onDelete: KeyAction.cascade)();
+  TextColumn get accountId =>
+      text().references(Accounts, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {listingId, accountId};
+}
+
+/// What a person saves on the server.
+class Profiles extends Table {
+  TextColumn get accountId =>
+      text().references(Accounts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get preferences => text().withDefault(const Constant('{}'))();
+  BoolColumn get saveApps => boolean().withDefault(const Constant(true))();
+  TextColumn get apps =>
+      text().map(const StringList()).withDefault(const Constant('[]'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {accountId};
+}
+
 class StringList extends TypeConverter<List<String>, String> {
   const StringList();
 
@@ -188,7 +240,7 @@ class StringList extends TypeConverter<List<String>, String> {
 }
 
 /// Raise this, and add a step to [Database.migration], when tables change.
-const schemaVersionNow = 2;
+const schemaVersionNow = 3;
 
 @DriftDatabase(
   tables: [
@@ -203,6 +255,9 @@ const schemaVersionNow = 2;
     Listings,
     Releases,
     ReleaseFiles,
+    Reports,
+    Grants,
+    Profiles,
   ],
 )
 class Database extends _$Database {
@@ -225,6 +280,16 @@ class Database extends _$Database {
         ]) {
           await migrator.createTable(table);
         }
+      }
+      if (from == 2) {
+        await migrator.addColumn(listings, listings.unsafeReason);
+        await migrator.addColumn(listings, listings.unsafeSince);
+        await migrator.addColumn(releaseFiles, releaseFiles.publicUrl);
+      }
+      if (from < 3) {
+        await migrator.createTable(reports);
+        await migrator.createTable(grants);
+        await migrator.createTable(profiles);
       }
     }),
     beforeOpen: (details) async {
